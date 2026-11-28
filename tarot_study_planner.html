@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarot Study Planner — Planejador Acadêmico</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        tarot: {
+                            lightest: '#FFF4F8',
+                            light: '#F8DCE8',
+                            medium: '#E9A9C3',
+                            intense: '#D77FA5',
+                            dark: '#A94F79',
+                            text: '#51434B'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #FFF4F8;
+            color: #51434B;
+        }
+        .font-serif {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FFF4F8;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E9A9C3;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #D77FA5;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row selection:bg-[#E9A9C3] selection:text-white" x-data="tarotPlannerApp()" x-init="init()">
+
+    <!-- Toast de Notificação -->
+    <div x-show="toastMessage" x-transition.opacity class="fixed bottom-5 right-5 z-50 bg-[#A94F79] text-white px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 text-sm">
+        <i data-lucide="sparkles" class="w-4 h-4 text-[#F8DCE8]"></i>
+        <span x-text="toastMessage"></span>
+    </div>
+
+    <!-- Header Mobile -->
+    <header class="lg:hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#F8DCE8] px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-[#FFF4F8] border border-[#E9A9C3] flex items-center justify-center text-[#A94F79]">
+                <i data-lucide="moon" class="w-4 h-4"></i>
+            </div>
+            <div>
+                <h1 class="font-serif text-xl font-bold text-[#A94F79] leading-none">Tarot Study Planner</h1>
+                <p class="text-[11px] text-[#51434B]/70 mt-0.5">Formação Acadêmica Estruturada</p>
+            </div>
+        </div>
+        <button @click="mobileMenuOpen = !mobileMenuOpen" class="p-2.5 rounded-xl bg-[#FFF4F8] text-[#A94F79] border border-[#F8DCE8]">
+            <i :data-lucide="mobileMenuOpen ? 'x' : 'menu'" class="w-5 h-5"></i>
+        </button>
+    </header>
+
+    <!-- Drawer Mobile -->
+    <div x-show="mobileMenuOpen" class="lg:hidden fixed inset-0 z-40 bg-[#51434B]/30 backdrop-blur-xs" @click="mobileMenuOpen = false" x-cloak>
+        <div class="w-72 h-full bg-white border-r border-[#F8DCE8] p-5 flex flex-col justify-between" @click.stop>
+            <div>
+                <div class="flex items-center justify-between pb-4 border-b border-[#F8DCE8]">
+                    <span class="font-serif text-2xl font-bold text-[#A94F79]">Tarot Planner</span>
+                    <button @click="mobileMenuOpen = false" class="p-1.5 text-[#51434B]"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <nav class="mt-5 space-y-1.5">
+                    <template x-for="item in navItems" :key="item.id">
+                        <button @click="activePage = item.id; mobileMenuOpen = false; $nextTick(() => lucide.createIcons())"
+                                :class="activePage === item.id ? 'bg-[#F8DCE8]/75 text-[#A94F79]' : 'text-[#51434B] hover:bg-[#FFF4F8]'"
+                                class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all">
+                            <span class="flex items-center gap-3">
+                                <i :data-lucide="item.icon" :class="activePage === item.id ? 'text-[#A94F79]' : 'text-[#D77FA5]'"></i>
+                                <span x-text="item.label"></span>
+                            </span>
+                            <span x-show="item.badge" x-text="item.badge" class="text-[11px] px-2 py-0.5 rounded-full bg-white text-[#A94F79] border border-[#F8DCE8]"></span>
+                        </button>
+                    </template>
+                </nav>
+            </div>
+            <div class="pt-4 border-t border-[#F8DCE8] text-xs text-[#51434B]/70">
+                Progresso Geral: <strong class="text-[#A94F79]" x-text="metrics.overallPercentage + '%'"></strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Desktop -->
+    <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-[#F8DCE8] px-5 py-7 justify-between">
+        <div>
+            <div class="px-2">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FFF4F8] to-[#F8DCE8] border border-[#E9A9C3] flex items-center justify-center text-[#A94F79] shadow-xs">
+                        <i data-lucide="moon" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="text-[10px] uppercase tracking-[0.2em] text-[#D77FA5] font-semibold block">Caderno Acadêmico</span>
+                        <h1 class="font-serif text-2xl font-bold text-[#A94F79] leading-tight">Tarot Study Planner</h1>
+                    </div>
+                </div>
+                <div class="flex items-center justify-center gap-3 my-4 opacity-70">
+                    <span class="h-px flex-1 bg-gradient-to-r from-transparent via-[#E9A9C3] to-[#D77FA5]/40"></span>
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#D77FA5]"></i>
+                    <i data-lucide="moon" class="w-3 h-3 text-[#A94F79]"></i>
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#D77FA5]"></i>
+                    <span class="h-px flex-1 bg-gradient-to-l from-transparent via-[#E9A9C3] to-[#D77FA5]/40"></span>
+                </div>
+            </div>
+
+            <nav class="space-y-1.5 mt-2">
+                <template x-for="item in navItems" :key="item.id">
+                    <button @click="activePage = item.id; $nextTick(() => lucide.createIcons())"
+                            :class="activePage === item.id ? 'bg-[#F8DCE8]/70 text-[#A94F79] border border-[#E9A9C3]/50 shadow-xs' : 'text-[#51434B] hover:bg-[#FFF4F8] border border-transparent'"
+                            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                        <span class="flex items-center gap-3">
+                            <i :data-lucide="item.icon" :class="activePage === item.id ? 'text-[#A94F79]' : 'text-[#D77FA5]' + ' w-4 h-4'"></i>
+                            <span x-text="item.label"></span>
+                        </span>
+                        <span x-show="item.badge" x-text="item.badge"
+                              :class="activePage === item.id ? 'bg-[#A94F79] text-white' : 'bg-[#FFF4F8] text-[#A94F79] border border-[#F8DCE8]'"
+                              class="text-[11px] px-2 py-0.5 rounded-full"></span>
+                    </button>
+                </template>
+            </nav>
+        </div>
+
+        <div class="bg-[#FFF4F8] rounded-2xl p-4 border border-[#F8DCE8]">
+            <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-medium text-[#51434B]">Formação Completa</span>
+                <span class="font-bold text-[#A94F79]" x-text="metrics.overallPercentage + '%'"></span>
+            </div>
+            <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-[#F8DCE8]">
+                <div class="h-full bg-gradient-to-r from-[#E9A9C3] via-[#D77FA5] to-[#A94F79] transition-all duration-500" :style="'width: ' + metrics.overallPercentage + '%'"></div>
+            </div>
+            <div class="mt-3 flex items-center justify-between text-[11px] text-[#51434B]/80">
+                <span x-text="metrics.completedDaysCount + ' / ' + metrics.totalDays + ' dias'"></span>
+                <span x-text="metrics.studiedCardsCount + ' / 78 cartas'"></span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 lg:pl-72">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-9">
+
+            <!-- ================= DASHBOARD ================= -->
+            <div x-show="activePage === 'dashboard'" class="space-y-6" x-cloak>
+                <!-- Lembrete Visual -->
+                <template x-if="state.settings.visualReminders">
+                    <div class="bg-white border border-[#E9A9C3] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-[#FFF4F8] flex items-center justify-center text-[#A94F79]">
+                                <i data-lucide="bell" class="w-4 h-4"></i>
+                            </div>
+                            <p class="text-xs sm:text-sm text-[#51434B]">
+                                <span class="font-semibold text-[#A94F79]">Meta semanal ativa:</span>
+                                <span x-text="state.settings.daysPerWeek + ' dias de estudo por semana • Próximo foco: Dia ' + String(metrics.currentStudyDay.dayNumber).padStart(2, '0')"></span>
+                            </p>
+                        </div>
+                        <button @click="activePage = 'settings'; $nextTick(() => lucide.createIcons())" class="text-xs font-medium text-[#A94F79] hover:underline">Ajustar ritmo</button>
+                    </div>
+                </template>
+
+                <!-- Boas-vindas -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-[#F8DCE8] shadow-xs relative overflow-hidden">
+                    <div class="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-[#FFF4F8] opacity-80 pointer-events-none"></div>
+                    <div class="relative flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 mb-2">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F8DCE8]/80 text-[#A94F79] border border-[#E9A9C3]/50">
+                                    <i data-lucide="sparkles" class="w-3 h-3"></i>
+                                    <span x-text="metrics.currentStudyDay.stageTitle"></span>
+                                </span>
+                                <span class="text-xs text-[#51434B]/70 capitalize" x-text="formatFullDateHeader()"></span>
+                            </div>
+                            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-[#51434B]">
+                                Olá, <span class="text-[#A94F79]" x-text="state.settings.userName"></span>
+                            </h2>
+                            <p class="text-sm text-[#51434B]/80 mt-1">
+                                Você está no <strong class="text-[#A94F79]" x-text="'Dia ' + String(metrics.currentStudyDay.dayNumber).padStart(2, '0')"></strong> de <span x-text="metrics.totalDays"></span> • <span x-text="metrics.currentStudyDay.moduleTitle"></span>
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button @click="openDailyStudy(state.lastVisitedDayId || metrics.currentStudyDay.id)" class="px-4 py-2.5 rounded-xl bg-[#FFF4F8] text-[#A94F79] border border-[#E9A9C3] text-sm font-medium hover:bg-[#F8DCE8]/50 transition-colors flex items-center gap-2">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Continuar de onde parou
+                            </button>
+                            <button @click="openDailyStudy(metrics.currentStudyDay.id)" class="px-5 py-2.5 rounded-xl bg-[#D77FA5] hover:bg-[#A94F79] text-white text-sm font-semibold shadow-sm transition-all flex items-center gap-2">
+                                <i data-lucide="play" class="w-4 h-4 fill-current"></i> Começar estudos de hoje
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-7 pt-6 border-t border-[#F8DCE8]">
+                        <div class="flex flex-wrap items-end justify-between gap-2 mb-2">
+                            <div>
+                                <span class="text-xs uppercase tracking-wider text-[#A94F79] font-semibold">Progresso Geral da Formação</span>
+                                <p class="text-xs text-[#51434B]/70" x-text="metrics.completedTasks + ' de ' + metrics.totalTasks + ' tópicos individuais concluídos'"></p>
+                            </div>
+                            <span class="font-serif text-3xl font-bold text-[#A94F79]" x-text="metrics.overallPercentage + '%'"></span>
+                        </div>
+                        <div class="w-full h-3 bg-[#FFF4F8] rounded-full overflow-hidden border border-[#F8DCE8]">
+                            <div class="h-full bg-gradient-to-r from-[#E9A9C3] via-[#D77FA5] to-[#A94F79] rounded-full transition-all duration-500" :style="'width: ' + metrics.overallPercentage + '%'"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cards de Indicadores -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#F8DCE8] shadow-xs">
+                        <div class="flex items-center justify-between text-[#D77FA5] mb-2">
+                            <span class="text-xs font-medium text-[#51434B]/75">Dias Concluídos</span>
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        </div>
+                        <div class="font-serif text-2xl sm:text-3xl font-bold text-[#51434B]">
+                            <span x-text="metrics.completedDaysCount"></span>
+                            <span class="text-sm font-sans font-normal text-[#51434B]/60" x-text="'/ ' + metrics.totalDays"></span>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#F8DCE8] shadow-xs">
+                        <div class="flex items-center justify-between text-[#D77FA5] mb-2">
+                            <span class="text-xs font-medium text-[#51434B]/75">Tarefas Concluídas</span>
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <div class="font-serif text-2xl sm:text-3xl font-bold text-[#51434B]">
+                            <span x-text="metrics.completedTasks"></span>
+                            <span class="text-sm font-sans font-normal text-[#51434B]/60" x-text="'/ ' + metrics.totalTasks"></span>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#F8DCE8] shadow-xs">
+                        <div class="flex items-center justify-between text-[#D77FA5] mb-2">
+                            <span class="text-xs font-medium text-[#51434B]/75">Sequência (Streak)</span>
+                            <i data-lucide="flame" class="w-4 h-4"></i>
+                        </div>
+                        <div class="font-serif text-2xl sm:text-3xl font-bold text-[#A94F79]">
+                            <span x-text="metrics.currentStreak"></span>
+                            <span class="text-sm font-sans font-normal text-[#51434B]/60" x-text="metrics.currentStreak === 1 ? 'dia seguido' : 'dias seguidos'"></span>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#F8DCE8] shadow-xs">
+                        <div class="flex items-center justify-between text-[#D77FA5] mb-2">
+                            <span class="text-xs font-medium text-[#51434B]/75">Cartas Estudadas</span>
+                            <i data-lucide="layers" class="w-4 h-4"></i>
+                        </div>
+                        <div class="font-serif text-2xl sm:text-3xl font-bold text-[#51434B]">
+                            <span x-text="metrics.studiedCardsCount"></span>
+                            <span class="text-sm font-sans font-normal text-[#51434B]/60">/ 78</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grid Principal: Estudo de Hoje + Calendário & Próximos -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Card de Destaque: Estudo de Hoje -->
+                    <div class="lg:col-span-7 bg-white rounded-3xl p-6 border-2 border-[#E9A9C3] shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#F8DCE8]">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-3 py-1 rounded-full bg-[#A94F79] text-white text-xs font-semibold flex items-center gap-1.5">
+                                        <i data-lucide="moon" class="w-3 h-3"></i> Estudo de hoje
+                                    </span>
+                                    <span class="text-xs font-semibold text-[#A94F79]" x-text="'Dia ' + String(metrics.currentStudyDay.dayNumber).padStart(2, '0')"></span>
+                                </div>
+                                <span class="text-xs text-[#51434B]/70" x-text="'Data prevista: ' + formatDatePTBR(calculateScheduledDate(metrics.currentStudyDayIndex))"></span>
+                            </div>
+
+                            <div class="mt-4">
+                                <p class="text-xs font-medium text-[#D77FA5] uppercase tracking-wider" x-text="metrics.currentStudyDay.moduleTitle"></p>
+                                <h3 class="font-serif text-2xl font-bold text-[#51434B] mt-1" x-text="metrics.currentStudyDay.theme"></h3>
+                                <p class="text-xs text-[#51434B]/75 mt-1" x-text="metrics.currentStudyDay.objective"></p>
+                            </div>
+
+                            <div class="mt-4 bg-[#FFF4F8] rounded-xl p-3 border border-[#F8DCE8]">
+                                <div class="flex items-center justify-between text-xs mb-1.5">
+                                    <span class="font-medium text-[#51434B]">Tópicos programados para hoje</span>
+                                    <span class="font-semibold text-[#A94F79]" x-text="getTodayTasksDone() + '/' + metrics.currentStudyDay.tasks.length + ' (' + getTodayTaskPct() + '%)'"></span>
+                                </div>
+                                <div class="w-full h-1.5 bg-white rounded-full overflow-hidden">
+                                    <div class="h-full bg-[#D77FA5] transition-all duration-300" :style="'width: ' + getTodayTaskPct() + '%'"></div>
+                                </div>
+                            </div>
+
+                            <ul class="mt-4 space-y-2">
+                                <template x-for="task in metrics.currentStudyDay.tasks" :key="task.id">
+                                    <li>
+                                        <button @click="toggleTask(metrics.currentStudyDay.id, task.id)"
+                                                :class="task.completed ? 'bg-[#FFF4F8]/70 border-[#F8DCE8] text-[#51434B]/55 line-through' : 'bg-white border-[#F8DCE8] hover:border-[#D77FA5] text-[#51434B]'"
+                                                class="w-full text-left px-3.5 py-2.5 rounded-xl border text-sm transition-all flex items-center gap-3">
+                                            <i :data-lucide="task.completed ? 'check-circle-2' : 'circle'" :class="task.completed ? 'text-[#A94F79]' : 'text-[#D77FA5]'" class="w-4 h-4 shrink-0"></i>
+                                            <span x-text="task.title"></span>
+                                        </button>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-[#F8DCE8] flex flex-wrap items-center justify-between gap-3">
+                            <button @click="activePage = 'schedule'; $nextTick(() => lucide.createIcons())" class="text-xs font-medium text-[#51434B]/80 hover:text-[#A94F79]">Ver cronograma completo →</button>
+                            <button @click="openDailyStudy(metrics.currentStudyDay.id)" class="px-4 py-2 rounded-xl bg-[#D77FA5] hover:bg-[#A94F79] text-white text-xs font-semibold transition-colors flex items-center gap-1.5">
+                                Abrir página de estudo diário <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Coluna Direita: Calendário + Próximos -->
+                    <div class="lg:col-span-5 space-y-6">
+                        <!-- Mini Calendário -->
+                        <div class="bg-white rounded-3xl p-5 border border-[#F8DCE8] shadow-xs">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-serif text-xl font-bold text-[#51434B] capitalize flex items-center gap-2">
+                                    <i data-lucide="calendar" class="w-4 h-4 text-[#D77FA5]"></i>
+                                    <span x-text="getFormattedMonthName()"></span>
+                                </h3>
+                                <div class="flex items-center gap-1">
+                                    <button @click="prevMonth()" class="p-1.5 rounded-lg hover:bg-[#FFF4F8] text-[#A94F79]"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                                    <button @click="nextMonth()" class="p-1.5 rounded-lg hover:bg-[#FFF4F8] text-[#A94F79]"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#A94F79]/75 mb-1.5">
+                                <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1" x-html="renderCalendarCells()"></div>
+                        </div>
+
+                        <!-- Próximos Conteúdos -->
+                        <div class="bg-white rounded-3xl p-5 border border-[#F8DCE8] shadow-xs">
+                            <h3 class="font-serif text-xl font-bold text-[#51434B] mb-3">Próximos Conteúdos</h3>
+                            <div class="space-y-2.5">
+                                <template x-for="day in getUpcomingDays()" :key="day.id">
+                                    <button @click="openDailyStudy(day.id)" class="w-full text-left p-3 rounded-2xl bg-[#FFF4F8]/60 hover:bg-[#F8DCE8]/50 border border-[#F8DCE8] transition-all flex items-center justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-2">
+                                                <span class="text-[11px] font-bold text-[#A94F79]" x-text="'Dia ' + String(day.dayNumber).padStart(2, '0')"></span>
+                                                <span class="text-[11px] text-[#51434B]/65 truncate" x-text="'• ' + day.moduleTitle"></span>
+                                            </div>
+                                            <p class="text-xs font-medium text-[#51434B] truncate mt-0.5" x-text="day.theme"></p>
+                                        </div>
+                                        <i data-lucide="chevron-right" class="w-4 h-4 text-[#D77FA5] shrink-0"></i>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= CRONOGRAMA COMPLETO ================= -->
+            <div x-show="activePage === 'schedule'" class="space-y-6" x-cloak>
+                <div class="bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F8DCE8]/80 text-[#A94F79] border border-[#E9A9C3]/50">17 Módulos • 395 Dias</span>
+                            <h2 class="font-serif text-3xl font-bold text-[#51434B] mt-2">Cronograma Completo da Formação</h2>
+                            <p class="text-sm text-[#51434B]/75 mt-1">Organização progressiva por módulos, temas diários e checklists individuais de tópicos.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button @click="expandAllModules()" class="px-3 py-2 rounded-xl bg-[#FFF4F8] text-[#A94F79] border border-[#F8DCE8] text-xs font-medium hover:bg-[#F8DCE8]/50">Expandir todos</button>
+                            <button @click="collapseAllModules()" class="px-3 py-2 rounded-xl bg-[#FFF4F8] text-[#A94F79] border border-[#F8DCE8] text-xs font-medium hover:bg-[#F8DCE8]/50">Recolher todos</button>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-5 border-t border-[#F8DCE8] space-y-3">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-[#D77FA5] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" x-model="scheduleSearch" placeholder="Pesquisar por número do dia (ex: Dia 01), carta, módulo ou tópico..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-sm text-[#51434B]">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs text-[#51434B]/65 flex items-center gap-1 mr-1"><i data-lucide="filter" class="w-3.5 h-3.5 text-[#D77FA5]"></i> Filtros:</span>
+                            <template x-for="f in [
+                                {id: 'all', label: 'Todos os estudos'},
+                                {id: 'not_started', label: 'Não iniciados'},
+                                {id: 'in_progress', label: 'Em andamento'},
+                                {id: 'completed', label: 'Concluídos'},
+                                {id: 'favorites', label: 'Favoritos'}
+                            ]">
+                                <button @click="scheduleFilter = f.id"
+                                        :class="scheduleFilter === f.id ? 'bg-[#A94F79] text-white shadow-xs' : 'bg-[#FFF4F8] text-[#51434B] border border-[#F8DCE8] hover:border-[#D77FA5]'"
+                                        class="px-3 py-1.5 rounded-full text-xs font-medium transition-all" x-text="f.label"></button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lista de Módulos -->
+                <div class="space-y-4">
+                    <template x-for="mod in modulesCatalog" :key="mod.id">
+                        <div class="bg-white rounded-3xl border border-[#F8DCE8] shadow-xs overflow-hidden" x-show="isModuleVisibleInSearch(mod.id)">
+                            <button @click="toggleModule(mod.id)" class="w-full p-5 sm:p-6 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#FFF4F8]/40 transition-colors">
+                                <div class="flex items-start gap-3.5">
+                                    <div class="w-9 h-9 rounded-xl bg-[#FFF4F8] border border-[#E9A9C3] flex items-center justify-center text-[#A94F79] shrink-0 mt-0.5">
+                                        <i :data-lucide="isModuleExpanded(mod.id) ? 'chevron-down' : 'chevron-right'" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <span class="text-[11px] font-semibold uppercase tracking-wider text-[#D77FA5]" x-text="mod.stage + ' • ' + getModuleTotalDays(mod.id) + ' dias'"></span>
+                                        <h3 class="font-serif text-2xl font-bold text-[#51434B]" x-text="mod.title"></h3>
+                                        <p class="text-xs text-[#51434B]/75 mt-0.5" x-text="mod.subtitle"></p>
+                                    </div>
+                                </div>
+                                <div class="sm:w-48 shrink-0">
+                                    <div class="flex items-center justify-between text-xs mb-1">
+                                        <span class="text-[#51434B]/70" x-text="getModuleCompletedTasksCount(mod.id) + '/' + getModuleTotalTasksCount(mod.id) + ' tópicos'"></span>
+                                        <span class="font-bold text-[#A94F79]" x-text="getModulePct(mod.id) + '%'"></span>
+                                    </div>
+                                    <div class="w-full h-2 bg-[#FFF4F8] rounded-full overflow-hidden border border-[#F8DCE8]">
+                                        <div class="h-full bg-[#D77FA5] transition-all duration-300" :style="'width: ' + getModulePct(mod.id) + '%'"></div>
+                                    </div>
+                                </div>
+                            </button>
+
+                            <div x-show="isModuleExpanded(mod.id)" class="p-4 sm:p-6 pt-0 border-t border-[#F8DCE8] bg-[#FFF4F8]/30 space-y-4" x-cloak>
+                                <div class="pt-4 space-y-3">
+                                    <template x-for="day in getFilteredDaysForModule(mod.id)" :key="day.id">
+                                        <div class="bg-white rounded-2xl p-4 sm:p-5 border transition-all" :class="isDayCompleted(day) ? 'border-[#D77FA5]/60 bg-[#FFF4F8]/30' : 'border-[#F8DCE8]'">
+                                            <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#F8DCE8]">
+                                                <div>
+                                                    <div class="flex flex-wrap items-center gap-2">
+                                                        <span class="px-2.5 py-0.5 rounded-lg bg-[#A94F79] text-white text-xs font-bold" x-text="'Dia ' + String(day.dayNumber).padStart(2, '0')"></span>
+                                                        <span class="text-xs text-[#51434B]/65" x-text="'Previsto: ' + formatDatePTBR(calculateScheduledDateForDay(day.dayNumber - 1))"></span>
+                                                        <template x-if="day.isReview">
+                                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F8DCE8]/80 text-[#A94F79] border border-[#E9A9C3]/50">Revisão</span>
+                                                        </template>
+                                                    </div>
+                                                    <h4 class="font-serif text-xl font-bold text-[#51434B] mt-1.5" x-text="day.theme"></h4>
+                                                    <p class="text-[11px] text-[#A94F79]" x-text="day.moduleTitle"></p>
+                                                </div>
+
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    <button @click="toggleFavorite(day.id)" class="p-2 rounded-lg border transition-colors" :class="isFavorite(day.id) ? 'bg-[#FFF4F8] border-[#D77FA5] text-[#A94F79]' : 'border-[#F8DCE8] text-[#51434B]/50 hover:text-[#A94F79]'">
+                                                        <i data-lucide="star" :class="isFavorite(day.id) ? 'fill-current' : ''" class="w-3.5 h-3.5"></i>
+                                                    </button>
+                                                    <button @click="toggleDayComplete(day.id)" :class="isDayCompleted(day) ? 'bg-[#A94F79] text-white border-[#A94F79]' : 'bg-white text-[#A94F79] border-[#E9A9C3] hover:bg-[#FFF4F8]'" class="px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors" x-text="isDayCompleted(day) ? 'Dia concluído ✓' : 'Concluir dia'"></button>
+                                                    <button @click="openDailyStudy(day.id)" class="px-3 py-1.5 rounded-xl bg-[#D77FA5] hover:bg-[#A94F79] text-white text-xs font-semibold transition-colors">Abrir estudo</button>
+                                                </div>
+                                            </div>
+
+                                            <div class="my-3 flex items-center gap-3">
+                                                <div class="flex-1 h-1.5 bg-[#FFF4F8] rounded-full overflow-hidden">
+                                                    <div class="h-full bg-[#D77FA5]" :style="'width: ' + getDayPct(day) + '%'"></div>
+                                                </div>
+                                                <span class="text-[11px] font-semibold text-[#A94F79]" x-text="getDayCompletedCount(day) + '/' + day.tasks.length + ' (' + getDayPct(day) + '%)'"></span>
+                                            </div>
+
+                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+                                                <template x-for="task in day.tasks" :key="task.id">
+                                                    <button @click="toggleTask(day.id, task.id)"
+                                                            :class="task.completed ? 'bg-[#FFF4F8]/80 border-[#F8DCE8] text-[#51434B]/55 line-through' : 'bg-white border-[#F8DCE8] hover:border-[#D77FA5] text-[#51434B]'"
+                                                            class="text-left px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 transition-all">
+                                                        <i :data-lucide="task.completed ? 'check-circle-2' : 'circle'" :class="task.completed ? 'text-[#A94F79]' : 'text-[#D77FA5]'" class="w-3.5 h-3.5 shrink-0"></i>
+                                                        <span x-text="task.title"></span>
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- ================= ESTUDO DIÁRIO ================= -->
+            <div x-show="activePage === 'daily'" class="space-y-6" x-cloak>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <button @click="activePage = 'schedule'; $nextTick(() => lucide.createIcons())" class="text-xs font-medium text-[#A94F79] hover:underline flex items-center gap-1.5">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i> Voltar ao Cronograma Completo
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button @click="navigateDay(-1)" :disabled="!getPrevDayId()" class="px-3.5 py-2 rounded-xl bg-white border border-[#F8DCE8] text-xs font-medium text-[#51434B] disabled:opacity-40 hover:border-[#D77FA5] flex items-center gap-1.5">
+                            <i data-lucide="chevron-left" class="w-4 h-4 text-[#A94F79]"></i> Dia anterior
+                        </button>
+                        <button @click="navigateDay(1)" :disabled="!getNextDayId()" class="px-3.5 py-2 rounded-xl bg-white border border-[#F8DCE8] text-xs font-medium text-[#51434B] disabled:opacity-40 hover:border-[#D77FA5] flex items-center gap-1.5">
+                            Próximo dia <i data-lucide="chevron-right" class="w-4 h-4 text-[#A94F79]"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-[#F8DCE8] shadow-xs">
+                    <div class="flex flex-wrap items-start justify-between gap-4">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 mb-2">
+                                <span class="px-3 py-1 rounded-full bg-[#A94F79] text-white text-xs font-bold" x-text="'Dia ' + String(currentDay.dayNumber).padStart(2, '0')"></span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F8DCE8]/80 text-[#A94F79] border border-[#E9A9C3]/50" x-text="currentDay.moduleTitle"></span>
+                                <span class="text-xs text-[#51434B]/65" x-text="'Data prevista: ' + formatDatePTBR(calculateScheduledDate(currentDayIndex))"></span>
+                            </div>
+                            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-[#51434B]" x-text="currentDay.theme"></h2>
+                            <div class="mt-3 p-3.5 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8]">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#A94F79] block">Objetivo Organizacional do Dia</span>
+                                <p class="text-xs sm:text-sm text-[#51434B]/85 mt-0.5" x-text="currentDay.objective"></p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button @click="toggleFavorite(currentDay.id)" class="p-2.5 rounded-xl border transition-colors" :class="isFavorite(currentDay.id) ? 'bg-[#FFF4F8] border-[#D77FA5] text-[#A94F79]' : 'bg-white border-[#F8DCE8] text-[#51434B]/60 hover:text-[#A94F79]'">
+                                <i data-lucide="star" :class="isFavorite(currentDay.id) ? 'fill-current' : ''" class="w-4 h-4"></i>
+                            </button>
+                            <button @click="toggleDayComplete(currentDay.id)" :class="isDayCompleted(currentDay) ? 'bg-[#A94F79] text-white' : 'bg-[#D77FA5] hover:bg-[#A94F79] text-white shadow-xs'" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2">
+                                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                <span x-text="isDayCompleted(currentDay) ? 'Dia Concluído' : 'Concluir dia'"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-5 border-t border-[#F8DCE8]">
+                        <div class="flex items-center justify-between text-xs mb-1.5">
+                            <span class="font-medium text-[#51434B]">Progresso dos tópicos de hoje</span>
+                            <span class="font-bold text-[#A94F79]" x-text="getDayCompletedCount(currentDay) + ' de ' + currentDay.tasks.length + ' concluídos (' + getDayPct(currentDay) + '%)'"></span>
+                        </div>
+                        <div class="w-full h-2.5 bg-[#FFF4F8] rounded-full overflow-hidden border border-[#F8DCE8]">
+                            <div class="h-full bg-gradient-to-r from-[#E9A9C3] to-[#A94F79] transition-all duration-300" :style="'width: ' + getDayPct(currentDay) + '%'"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checklist Interativo -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-[#F8DCE8] shadow-xs">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-serif text-2xl font-bold text-[#51434B]">Lista de Assuntos a Pesquisar e Estudar</h3>
+                        <span class="text-xs text-[#51434B]/65">Marque conforme avançar em suas fontes e livros</span>
+                    </div>
+                    <div class="space-y-2.5">
+                        <template x-for="(task, idx) in currentDay.tasks" :key="task.id">
+                            <div :class="task.completed ? 'bg-[#FFF4F8]/80 border-[#F8DCE8]' : 'bg-white border-[#F8DCE8] hover:border-[#D77FA5]'" class="flex items-center justify-between gap-2 p-3.5 rounded-2xl border transition-all">
+                                <button @click="toggleTask(currentDay.id, task.id)" class="flex-1 text-left flex items-center gap-3">
+                                    <i :data-lucide="task.completed ? 'check-circle-2' : 'circle'" :class="task.completed ? 'text-[#A94F79]' : 'text-[#D77FA5]'" class="w-5 h-5 shrink-0"></i>
+                                    <span :class="task.completed ? 'line-through text-[#51434B]/55' : 'text-[#51434B] font-medium'" class="text-sm">
+                                        <span class="text-xs text-[#D77FA5] font-semibold mr-2" x-text="String(idx + 1).padStart(2, '0') + '.'"></span>
+                                        <span x-text="task.title"></span>
+                                    </span>
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Anotações e Observações -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs flex flex-col">
+                        <label class="font-serif text-xl font-bold text-[#51434B] mb-1">Anotações Pessoais</label>
+                        <p class="text-xs text-[#51434B]/65 mb-3">Espaço livre para registrar suas sínteses, referências e descobertas.</p>
+                        <textarea x-model="dailyNotesModel.personal" rows="7" placeholder="Escreva aqui suas anotações pessoais..." class="w-full flex-1 p-4 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-sm text-[#51434B] resize-y"></textarea>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs flex flex-col">
+                        <label class="font-serif text-xl font-bold text-[#51434B] mb-1">Observações e Pontos de Revisão</label>
+                        <p class="text-xs text-[#51434B]/65 mb-3">Registre dúvidas para pesquisar posteriormente ou pendências de pesquisa.</p>
+                        <textarea x-model="dailyNotesModel.observations" rows="7" placeholder="Adicione observações ou fontes..." class="w-full flex-1 p-4 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-sm text-[#51434B] resize-y"></textarea>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 border border-[#F8DCE8] flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <button @click="navigateDay(-1)" :disabled="!getPrevDayId()" class="px-4 py-2 rounded-xl bg-[#FFF4F8] text-[#51434B] text-xs font-medium disabled:opacity-40">← Dia anterior</button>
+                        <button @click="navigateDay(1)" :disabled="!getNextDayId()" class="px-4 py-2 rounded-xl bg-[#FFF4F8] text-[#51434B] text-xs font-medium disabled:opacity-40">Próximo dia →</button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button @click="saveDailyNotes()" class="px-5 py-2.5 rounded-xl bg-white border border-[#D77FA5] text-[#A94F79] hover:bg-[#FFF4F8] text-xs font-semibold">Salvar progresso</button>
+                        <button @click="saveDailyNotes(); if(!isDayCompleted(currentDay)) toggleDayComplete(currentDay.id);" class="px-5 py-2.5 rounded-xl bg-[#A94F79] hover:bg-[#8E3E63] text-white text-xs font-semibold">Salvar e concluir dia</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= BIBLIOTECA DE CARTAS ================= -->
+            <div x-show="activePage === 'library'" class="space-y-6" x-cloak>
+                <div class="bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F8DCE8]/80 text-[#A94F79] border border-[#E9A9C3]/50">Catálogo Organizacional • 78 Arcanos</span>
+                    <h2 class="font-serif text-3xl font-bold text-[#51434B] mt-2">Biblioteca de Cartas do Tarot</h2>
+                    <p class="text-sm text-[#51434B]/75 mt-1">Acompanhamento estrutural do status de estudo, datas e dias programados para cada lâmina.</p>
+
+                    <div class="mt-5 pt-5 border-t border-[#F8DCE8] flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex flex-wrap gap-1.5">
+                            <template x-for="tab in [
+                                {id: 'all', label: 'Todas as Cartas', count: 78},
+                                {id: 'major', label: 'Arcanos Maiores', count: 22},
+                                {id: 'wands', label: 'Paus', count: 14},
+                                {id: 'cups', label: 'Copas', count: 14},
+                                {id: 'swords', label: 'Espadas', count: 14},
+                                {id: 'pentacles', label: 'Ouros', count: 14}
+                            ]">
+                                <button @click="librarySuitTab = tab.id"
+                                        :class="librarySuitTab === tab.id ? 'bg-[#A94F79] text-white' : 'bg-[#FFF4F8] text-[#51434B] border border-[#F8DCE8] hover:border-[#D77FA5]'"
+                                        class="px-3 py-1.5 rounded-full text-xs font-medium transition-all" x-text="tab.label + ' (' + tab.count + ')'"></button>
+                            </template>
+                        </div>
+                        <div class="relative w-full md:w-64">
+                            <i data-lucide="search" class="w-4 h-4 text-[#D77FA5] absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" x-model="librarySearch" placeholder="Buscar carta..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-xs">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <template x-for="card in getFilteredCards()" :key="card.id">
+                        <div class="bg-white rounded-2xl p-5 border border-[#F8DCE8] hover:border-[#E9A9C3] shadow-xs flex flex-col justify-between transition-all">
+                            <div>
+                                <div class="flex items-start justify-between gap-2">
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-[#D77FA5]" x-text="card.suitLabel"></span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border" :class="getCardStatusStyle(card.id)" x-text="getCardStatusLabel(card.id)"></span>
+                                </div>
+                                <div class="mt-2 flex items-baseline gap-2">
+                                    <span class="font-serif text-lg font-bold text-[#A94F79]" x-text="card.numberLabel"></span>
+                                    <h3 class="font-serif text-xl font-bold text-[#51434B]" x-text="card.name"></h3>
+                                </div>
+                                <div class="mt-3">
+                                    <div class="flex items-center justify-between text-[11px] text-[#51434B]/70 mb-1">
+                                        <span x-text="getCardStats(card.id).completedTasks + '/' + getCardStats(card.id).totalTasks + ' tópicos'"></span>
+                                        <span class="font-semibold text-[#A94F79]" x-text="getCardPct(card.id) + '%'"></span>
+                                    </div>
+                                    <div class="w-full h-1.5 bg-[#FFF4F8] rounded-full overflow-hidden">
+                                        <div class="h-full bg-[#D77FA5]" :style="'width: ' + getCardPct(card.id) + '%'"></div>
+                                    </div>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-[#F8DCE8] grid grid-cols-2 gap-2 text-[11px]">
+                                    <div>
+                                        <span class="text-[#51434B]/55 block">Início</span>
+                                        <span class="font-medium text-[#51434B]" x-text="formatDatePTBR(getCardDates(card.id).startedAt)"></span>
+                                    </div>
+                                    <div>
+                                        <span class="text-[#51434B]/55 block">Conclusão</span>
+                                        <span class="font-medium text-[#51434B]" x-text="formatDatePTBR(getCardDates(card.id).completedAt)"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button @click="openCardModal(card)" class="mt-4 w-full py-2 px-3 rounded-xl bg-[#FFF4F8] hover:bg-[#F8DCE8]/70 text-[#A94F79] border border-[#E9A9C3]/60 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i> Ver tópicos programados (<span x-text="getCardStats(card.id).dayIds.length"></span> dias)
+                            </button>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Modal de Tópicos da Carta -->
+                <div x-show="modalCard" class="fixed inset-0 z-50 bg-[#51434B]/40 backdrop-blur-xs flex items-center justify-center p-4" @click="modalCard = null" x-cloak>
+                    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-hidden border border-[#E9A9C3] shadow-xl flex flex-col" @click.stop>
+                        <template x-if="modalCard">
+                            <div>
+                                <div class="p-6 border-b border-[#F8DCE8] flex items-start justify-between gap-4 bg-[#FFF4F8]/60">
+                                    <div>
+                                        <span class="text-xs font-semibold text-[#D77FA5] uppercase tracking-wider" x-text="modalCard.suitLabel + ' • Lâmina ' + modalCard.numberLabel"></span>
+                                        <h3 class="font-serif text-2xl font-bold text-[#51434B]" x-text="modalCard.name + ' — Cronograma da Carta'"></h3>
+                                    </div>
+                                    <button @click="modalCard = null" class="p-2 rounded-xl bg-white border border-[#F8DCE8] text-[#51434B]"><i data-lucide="x" class="w-4 h-4"></i></button>
+                                </div>
+                                <div class="p-6 overflow-y-auto max-h-[60vh] space-y-4">
+                                    <template x-for="day in getDaysForCard(modalCard.id)" :key="day.id">
+                                        <div class="p-4 rounded-2xl bg-[#FFF4F8]/50 border border-[#F8DCE8]">
+                                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                                <div>
+                                                    <span class="text-xs font-bold text-[#A94F79]" x-text="'Dia ' + String(day.dayNumber).padStart(2, '0')"></span>
+                                                    <h4 class="text-sm font-semibold text-[#51434B]" x-text="day.theme"></h4>
+                                                </div>
+                                                <button @click="modalCard = null; openDailyStudy(day.id)" class="px-3 py-1.5 rounded-xl bg-[#D77FA5] hover:bg-[#A94F79] text-white text-xs font-semibold">Estudar este dia</button>
+                                            </div>
+                                            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-3">
+                                                <template x-for="t in day.tasks" :key="t.id">
+                                                    <li class="text-xs flex items-center gap-2 text-[#51434B]/85">
+                                                        <i :data-lucide="t.completed ? 'check-circle-2' : 'circle'" :class="t.completed ? 'text-[#A94F79]' : 'text-[#D77FA5]'" class="w-3.5 h-3.5 shrink-0"></i>
+                                                        <span :class="t.completed ? 'line-through opacity-60' : ''" x-text="t.title"></span>
+                                                    </li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= MEU PROGRESSO ================= -->
+            <div x-show="activePage === 'progress'" class="space-y-6" x-cloak>
+                <div class="bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F8DCE8]/80 text-[#A94F79] border border-[#E9A9C3]/50">Estatísticas Reais</span>
+                    <h2 class="font-serif text-3xl font-bold text-[#51434B] mt-2">Meu Progresso Acadêmico</h2>
+                    <p class="text-sm text-[#51434B]/75 mt-1">Acompanhamento consolidado de dias estudados, tarefas concluídas, módulos e constância.</p>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6">
+                        <div class="p-4 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8]">
+                            <span class="text-[11px] text-[#51434B]/70 block">Concluído</span>
+                            <strong class="font-serif text-2xl font-bold text-[#A94F79]" x-text="metrics.overallPercentage + '%'"></strong>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8]">
+                            <span class="text-[11px] text-[#51434B]/70 block">Dias Estudados</span>
+                            <strong class="font-serif text-2xl font-bold text-[#51434B]" x-text="metrics.completedDaysCount"></strong>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8]">
+                            <span class="text-[11px] text-[#51434B]/70 block">Tarefas Feitas</span>
+                            <strong class="font-serif text-2xl font-bold text-[#51434B]" x-text="metrics.completedTasks"></strong>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8]">
+                            <span class="text-[11px] text-[#51434B]/70 block">Módulos Finalizados</span>
+                            <strong class="font-serif text-2xl font-bold text-[#51434B]" x-text="metrics.completedModulesCount + ' / 17'"></strong>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8]">
+                            <span class="text-[11px] text-[#51434B]/70 block">Cartas Estudadas</span>
+                            <strong class="font-serif text-2xl font-bold text-[#51434B]" x-text="metrics.studiedCardsCount + ' / 78'"></strong>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8]">
+                            <span class="text-[11px] text-[#51434B]/70 block">Dias Consecutivos</span>
+                            <strong class="font-serif text-2xl font-bold text-[#A94F79]" x-text="metrics.currentStreak"></strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráficos Semanais e Mensais -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs">
+                        <h3 class="font-serif text-xl font-bold text-[#51434B]">Evolução Semanal (Últimos 7 dias)</h3>
+                        <p class="text-xs text-[#51434B]/65 mb-5">Quantidade de tópicos concluídos por dia</p>
+                        <div class="h-44 flex items-end justify-between gap-2 pt-4 px-2 border-b border-[#F8DCE8]" x-html="renderWeeklyChart()"></div>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs">
+                        <h3 class="font-serif text-xl font-bold text-[#51434B]">Evolução Mensal (Últimas 4 semanas)</h3>
+                        <p class="text-xs text-[#51434B]/65 mb-5">Volume semanal acumulado de tópicos estudados</p>
+                        <div class="h-44 flex items-end justify-between gap-4 pt-4 px-4 border-b border-[#F8DCE8]" x-html="renderMonthlyChart()"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs">
+                        <h3 class="font-serif text-xl font-bold text-[#51434B]">Calendário de Atividades (Últimos 28 dias)</h3>
+                        <p class="text-xs text-[#51434B]/65 mb-4">Intensidade diária de tópicos concluídos</p>
+                        <div class="grid grid-cols-7 gap-2" x-html="renderHeatmap()"></div>
+                    </div>
+                    <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs">
+                        <h3 class="font-serif text-xl font-bold text-[#51434B]">Histórico Recente de Estudos</h3>
+                        <p class="text-xs text-[#51434B]/65 mb-4">Registros salvos automaticamente</p>
+                        <div class="space-y-2" x-html="renderRecentHistoryList()"></div>
+                    </div>
+                </div>
+
+                <!-- Progresso por Módulo -->
+                <div class="bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs">
+                    <h3 class="font-serif text-2xl font-bold text-[#51434B] mb-4">Progresso por Módulo</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <template x-for="mod in modulesCatalog" :key="mod.id">
+                            <div class="p-4 rounded-2xl bg-[#FFF4F8]/50 border border-[#F8DCE8]">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <span class="text-xs font-bold text-[#51434B] truncate" x-text="mod.title"></span>
+                                    <span class="text-xs font-bold text-[#A94F79] shrink-0" x-text="getModulePct(mod.id) + '%'"></span>
+                                </div>
+                                <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-[#F8DCE8]">
+                                    <div class="h-full bg-[#D77FA5]" :style="'width: ' + getModulePct(mod.id) + '%'"></div>
+                                </div>
+                                <div class="mt-1.5 flex items-center justify-between text-[11px] text-[#51434B]/65">
+                                    <span x-text="getModuleCompletedDays(mod.id) + '/' + getModuleTotalDays(mod.id) + ' dias'"></span>
+                                    <span x-text="getModuleCompletedTasksCount(mod.id) + '/' + getModuleTotalTasksCount(mod.id) + ' tópicos'"></span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= ANOTAÇÕES ================= -->
+            <div x-show="activePage === 'notes'" class="space-y-6" x-cloak>
+                <div class="bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F8DCE8]/80 text-[#A94F79] border border-[#E9A9C3]/50">Caderno Pessoal Independente</span>
+                            <h2 class="font-serif text-3xl font-bold text-[#51434B] mt-2">Minhas Anotações de Estudo</h2>
+                            <p class="text-sm text-[#51434B]/75 mt-1">Registre fichamentos, sínteses e organize por módulo ou por carta.</p>
+                        </div>
+                        <button @click="openNoteForm(null)" class="px-5 py-2.5 rounded-xl bg-[#D77FA5] hover:bg-[#A94F79] text-white text-sm font-semibold shadow-xs transition-colors flex items-center gap-2 self-start sm:self-auto">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Nova anotação
+                        </button>
+                    </div>
+
+                    <div class="mt-5 pt-5 border-t border-[#F8DCE8] grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-[#D77FA5] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" x-model="notesSearch" placeholder="Pesquisar nas anotações..." class="w-full pl-10 pr-3 py-2 rounded-xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-xs">
+                        </div>
+                        <select x-model="notesModuleFilter" class="px-3 py-2 rounded-xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-xs text-[#51434B]">
+                            <option value="all">Todos os módulos</option>
+                            <template x-for="m in modulesCatalog" :key="m.id">
+                                <option :value="m.id" x-text="m.title"></option>
+                            </template>
+                        </select>
+                        <select x-model="notesCardFilter" class="px-3 py-2 rounded-xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-xs text-[#51434B]">
+                            <option value="all">Todas as cartas (78)</option>
+                            <template x-for="c in allCardsList" :key="c.id">
+                                <option :value="c.id" x-text="c.numberLabel + ' — ' + c.name + ' (' + c.suitLabel + ')'"></option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Formulário de Anotação -->
+                <div x-show="isNoteFormOpen" class="bg-white rounded-3xl p-6 border-2 border-[#E9A9C3] shadow-sm space-y-4" x-cloak>
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-serif text-2xl font-bold text-[#A94F79]" x-text="editingNoteId ? 'Editar Anotação' : 'Nova Anotação Pessoal'"></h3>
+                        <button @click="isNoteFormOpen = false" class="p-1.5 rounded-lg text-[#51434B]/60 hover:text-[#A94F79]"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <input type="text" x-model="noteFormTitle" placeholder="Título da anotação..." class="md:col-span-1 px-4 py-2.5 rounded-xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-sm">
+                        <select x-model="noteFormModuleId" class="px-3 py-2.5 rounded-xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-xs text-[#51434B]">
+                            <option value="">Vincular a um Módulo (opcional)</option>
+                            <template x-for="m in modulesCatalog" :key="m.id">
+                                <option :value="m.id" x-text="m.title"></option>
+                            </template>
+                        </select>
+                        <select x-model="noteFormCardId" class="px-3 py-2.5 rounded-xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-xs text-[#51434B]">
+                            <option value="">Vincular a uma Carta (opcional)</option>
+                            <template x-for="c in allCardsList" :key="c.id">
+                                <option :value="c.id" x-text="c.numberLabel + ' — ' + c.name"></option>
+                            </template>
+                        </select>
+                    </div>
+                    <textarea x-model="noteFormContent" rows="6" placeholder="Escreva aqui o conteúdo da sua anotação..." class="w-full p-4 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-sm text-[#51434B]"></textarea>
+                    <div class="flex justify-end gap-2">
+                        <button @click="isNoteFormOpen = false" class="px-4 py-2 rounded-xl bg-[#FFF4F8] text-[#51434B] text-xs font-medium">Cancelar</button>
+                        <button @click="saveNote()" class="px-5 py-2 rounded-xl bg-[#A94F79] text-white text-xs font-semibold">Salvar anotação</button>
+                    </div>
+                </div>
+
+                <!-- Listagem de Anotações -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <template x-for="note in getFilteredNotes()" :key="note.id">
+                        <div class="bg-white rounded-2xl p-5 border border-[#F8DCE8] shadow-xs flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-start justify-between gap-2">
+                                    <h4 class="font-serif text-xl font-bold text-[#51434B]" x-text="note.title"></h4>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <button @click="openNoteForm(note)" class="p-1.5 rounded-lg text-[#51434B]/60 hover:text-[#A94F79] hover:bg-[#FFF4F8]"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                                        <button @click="deleteNote(note.id)" class="p-1.5 rounded-lg text-[#51434B]/60 hover:text-rose-600 hover:bg-[#FFF4F8]"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5 mt-2">
+                                    <template x-if="note.moduleId">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F8DCE8]/80 text-[#A94F79] border border-[#E9A9C3]/50" x-text="getModuleTitle(note.moduleId)"></span>
+                                    </template>
+                                    <template x-if="note.cardId">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-white text-[#51434B] border border-[#F8DCE8]" x-text="'Carta: ' + getCardName(note.cardId)"></span>
+                                    </template>
+                                </div>
+                                <p class="mt-3 text-sm text-[#51434B]/85 whitespace-pre-wrap leading-relaxed" x-text="note.content"></p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-[#F8DCE8] text-[11px] text-[#51434B]/55" x-text="'Atualizado em ' + formatDatePTBR(note.updatedAt.split('T')[0])"></div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- ================= CONFIGURAÇÕES ================= -->
+            <div x-show="activePage === 'settings'" class="space-y-6 max-w-3xl" x-cloak>
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-[#F8DCE8] shadow-xs">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F8DCE8]/80 text-[#A94F79] border border-[#E9A9C3]/50">Personalização do Planner</span>
+                    <h2 class="font-serif text-3xl font-bold text-[#51434B] mt-2">Configurações da Formação</h2>
+                    <p class="text-sm text-[#51434B]/75 mt-1">Ajuste seu nome, data de início, frequência semanal e preferências.</p>
+
+                    <div class="mt-6 space-y-5">
+                        <div>
+                            <label class="block text-xs font-semibold text-[#51434B] mb-1.5">Nome exibido na saudação</label>
+                            <input type="text" x-model="state.settings.userName" class="w-full px-4 py-2.5 rounded-xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-sm">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-[#51434B] mb-1.5">Data de início dos estudos</label>
+                                <input type="date" x-model="state.settings.startDate" class="w-full px-4 py-2.5 rounded-xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-[#51434B] mb-1.5">Dias de estudo por semana</label>
+                                <select x-model.number="state.settings.daysPerWeek" class="w-full px-4 py-2.5 rounded-xl bg-[#FFF4F8] border border-[#F8DCE8] focus:border-[#D77FA5] focus:bg-white focus:outline-none text-sm">
+                                    <template x-for="n in [1,2,3,4,5,6,7]" :key="n">
+                                        <option :value="n" x-text="n + (n === 1 ? ' dia por semana' : ' dias por semana')"></option>
+                                    </template>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8] text-xs text-[#51434B]/80 flex flex-wrap items-center justify-between gap-2">
+                            <span x-text="'Duração estimada: ' + Math.ceil(state.days.length / Math.max(1, state.settings.daysPerWeek)) + ' semanas (' + state.days.length + ' dias letivos)'"></span>
+                            <span x-text="'Conclusão prevista: ' + formatDatePTBR(calculateScheduledDate(state.days.length - 1))"></span>
+                        </div>
+
+                        <div class="flex items-center justify-between p-4 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8]">
+                            <div>
+                                <span class="text-sm font-semibold text-[#51434B] block">Lembretes visuais no Dashboard</span>
+                                <span class="text-xs text-[#51434B]/70">Exibe uma faixa discreta com sua meta semanal.</span>
+                            </div>
+                            <button @click="state.settings.visualReminders = !state.settings.visualReminders" :class="state.settings.visualReminders ? 'bg-[#A94F79]' : 'bg-[#E9A9C3]/50'" class="w-12 h-6 rounded-full transition-colors p-0.5">
+                                <div :class="state.settings.visualReminders ? 'translate-x-6' : 'translate-x-0'" class="w-5 h-5 rounded-full bg-white transition-transform"></div>
+                            </button>
+                        </div>
+
+                        <div>
+                            <button @click="saveSettings()" class="px-6 py-2.5 rounded-xl bg-[#D77FA5] hover:bg-[#A94F79] text-white text-sm font-semibold shadow-xs transition-colors">Salvar configurações</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Backup -->
+                <div class="bg-white rounded-3xl p-6 border border-[#F8DCE8] shadow-xs">
+                    <h3 class="font-serif text-xl font-bold text-[#51434B]">Backup e Portabilidade de Dados</h3>
+                    <p class="text-xs text-[#51434B]/70 mt-1 mb-4">Exporte seu progresso em JSON ou restaure um backup salvo.</p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button @click="exportJSON()" class="px-4 py-2 rounded-xl bg-[#FFF4F8] border border-[#E9A9C3] text-[#A94F79] text-xs font-semibold hover:bg-[#F8DCE8]/50 flex items-center gap-2">
+                            <i data-lucide="download" class="w-4 h-4"></i> Exportar backup (.json)
+                        </button>
+                        <label class="px-4 py-2 rounded-xl bg-white border border-[#F8DCE8] text-[#51434B] text-xs font-semibold hover:border-[#D77FA5] cursor-pointer flex items-center gap-2">
+                            <i data-lucide="upload" class="w-4 h-4 text-[#D77FA5]"></i> Importar backup (.json)
+                            <input type="file" accept=".json" @change="importJSON($event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Resetar -->
+                <div class="bg-white rounded-3xl p-6 border border-rose-200 shadow-xs" x-data="{ step: 0 }">
+                    <h3 class="font-serif text-xl font-bold text-[#A94F79]">Reiniciar Progresso</h3>
+                    <p class="text-xs text-[#51434B]/75 mt-1 mb-4">Desmarca todos os tópicos e retorna a formação para 0%.</p>
+                    <template x-if="step === 0">
+                        <button @click="step = 1" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100">Reiniciar progresso da formação</button>
+                    </template>
+                    <template x-if="step === 1">
+                        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-3">
+                            <p class="text-xs font-semibold text-rose-800">Tem certeza absoluta? Todo o progresso será apagado permanentemente.</p>
+                            <div class="flex items-center gap-2">
+                                <button @click="resetProgress(); step = 0;" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Sim, apagar e reiniciar</button>
+                                <button @click="step = 0" class="px-4 py-2 rounded-xl bg-white text-[#51434B] border border-[#F8DCE8] text-xs font-medium">Cancelar</button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ================= SCRIPT COMPLETO DE DADOS E LÓGICA ================= -->
+    <script>
+        // Dados estáticos das 78 cartas
+        const MAJOR_ARCANA_LIST = [
+            { num: '0', name: 'O Louco', id: 'maj-00' }, { num: 'I', name: 'O Mago', id: 'maj-01' },
+            { num: 'II', name: 'A Sacerdotisa', id: 'maj-02' }, { num: 'III', name: 'A Imperatriz', id: 'maj-03' },
+            { num: 'IV', name: 'O Imperador', id: 'maj-04' }, { num: 'V', name: 'O Hierofante', id: 'maj-05' },
+            { num: 'VI', name: 'Os Enamorados', id: 'maj-06' }, { num: 'VII', name: 'O Carro', id: 'maj-07' },
+            { num: 'VIII', name: 'A Justiça', id: 'maj-08' }, { num: 'IX', name: 'O Eremita', id: 'maj-09' },
+            { num: 'X', name: 'A Roda da Fortuna', id: 'maj-10' }, { num: 'XI', name: 'A Força', id: 'maj-11' },
+            { num: 'XII', name: 'O Enforcado', id: 'maj-12' }, { num: 'XIII', name: 'A Morte', id: 'maj-13' },
+            { num: 'XIV', name: 'A Temperança', id: 'maj-14' }, { num: 'XV', name: 'O Diabo', id: 'maj-15' },
+            { num: 'XVI', name: 'A Torre', id: 'maj-16' }, { num: 'XVII', name: 'A Estrela', id: 'maj-17' },
+            { num: 'XVIII', name: 'A Lua', id: 'maj-18' }, { num: 'XIX', name: 'O Sol', id: 'maj-19' },
+            { num: 'XX', name: 'O Julgamento', id: 'maj-20' }, { num: 'XXI', name: 'O Mundo', id: 'maj-21' }
+        ];
+
+        const SUITS_META = [
+            { key: 'wands', label: 'Paus', prefix: 'wands' },
+            { key: 'cups', label: 'Copas', prefix: 'cups' },
+            { key: 'swords', label: 'Espadas', prefix: 'swords' },
+            { key: 'pentacles', label: 'Ouros', prefix: 'pent' }
+        ];
+
+        const PIP_NAMES = ['Ás', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
+        const COURT_NAMES = ['Pajem', 'Cavaleiro', 'Rainha', 'Rei'];
+
+        const ALL_78_CARDS = (() => {
+            const cards = [];
+            let order = 1;
+            MAJOR_ARCANA_LIST.forEach(m => {
+                cards.push({ id: m.id, name: m.name, numberLabel: m.num, suit: 'major', suitLabel: 'Arcanos Maiores', order: order++ });
+            });
+            SUITS_META.forEach(suit => {
+                PIP_NAMES.forEach((pip, idx) => {
+                    cards.push({ id: `${suit.prefix}-${idx + 1}`, name: `${pip} de ${suit.label}`, numberLabel: pip, suit: suit.key, suitLabel: `Naipe de ${suit.label}`, order: order++ });
+                });
+                COURT_NAMES.forEach((court, idx) => {
+                    cards.push({ id: `${suit.prefix}-court-${idx + 1}`, name: `${court} de ${suit.label}`, numberLabel: court, suit: suit.key, suitLabel: `Naipe de ${suit.label}`, order: order++ });
+                });
+            });
+            return cards;
+        })();
+
+        const FORTY_CARD_TOPICS = [
+            'Identidade e fundamentos', 'História e origem', 'Simbolismo visual', 'Personagens e elementos da ilustração',
+            'Cores, animais e objetos', 'Arquétipo', 'Personalidade', 'Temperamento', 'Características positivas e negativas',
+            'Medos, desejos e inseguranças', 'Comportamento', 'Aparência física', 'Características externas e estilo',
+            'Amor e relacionamentos', 'Sentimentos e pensamentos', 'Intenções amorosas', 'Ciúmes, possessividade e fidelidade',
+            'Sexualidade', 'Libido e desejo', 'Fantasias e sensualidade', 'Dinâmicas de poder', 'Espiritualidade',
+            'Intuição e mediunidade', 'Divindades e figuras mitológicas associadas', 'Guias e entidades como correspondências simbólicas',
+            'Trabalho e carreira', 'Dinheiro e prosperidade', 'Saúde e bem-estar simbólicos', 'Temporalidade e previsões',
+            'Sim/não e conselhos', 'Correspondências astrológicas', 'Numerologia', 'Cabala', 'Alquimia',
+            'Plantas, cristais e animais simbólicos', 'Significados invertidos', 'Combinações com outros Arcanos Maiores',
+            'Combinações com os Arcanos Menores', 'Interpretações em diferentes contextos', 'Revisão geral da carta'
+        ];
+
+        const FIVE_DAY_SUBTHEMES = [
+            { label: 'Parte 1 — Estrutura, Iconografia e Arquétipo', objective: 'Organizar o estudo inicial da estrutura, história, simbolismo visual e perfil arquetípico da carta.' },
+            { label: 'Parte 2 — Psicologia, Comportamento e Expressão', objective: 'Mapear os tópicos de temperamento, sombra, comportamento e características externas.' },
+            { label: 'Parte 3 — Afetividade, Relacionamentos e Sexualidade', objective: 'Estruturar a pesquisa sobre dinâmicas emocionais, amorosas, desejo e poder simbólico.' },
+            { label: 'Parte 4 — Espiritualidade, Plano Material e Previsões', objective: 'Organizar o estudo das correspondências espirituais, profissionais, financeiras e temporais.' },
+            { label: 'Parte 5 — Correspondências Herméticas, Combinações e Síntese', objective: 'Consolidar correspondências esotéricas, inversões, combinações e revisão integral da carta.' }
+        ];
+
+        const SUIT_OVERVIEW_TOPICS = ['Elemento', 'Correspondências', 'Numerologia', 'Simbolismo', 'Personalidade', 'Amor', 'Sexualidade', 'Espiritualidade', 'Trabalho', 'Combinações'];
+        const COURT_CARD_TOPICS = ['Arquétipo', 'Personalidade', 'Maturidade', 'Idade simbólica', 'Aparência', 'Temperamento', 'Comportamento', 'Amor', 'Sexualidade', 'Sentimentos', 'Intenções', 'Espiritualidade', 'Trabalho', 'Dinheiro', 'Aspectos sombrios', 'Inversões', 'Combinações'];
+
+        const MODULES_CATALOG = [
+            { id: 1, title: 'Módulo 1 — Fundamentos do Tarot', subtitle: 'História, escolas tradicionais e estrutura iconográfica', stage: 'Etapa I • Bases Teóricas' },
+            { id: 2, title: 'Módulo 2 — Sistemas Esotéricos', subtitle: 'Hermetismo, Cabala, Astrologia, Numerologia e Alquimia', stage: 'Etapa I • Bases Teóricas' },
+            { id: 3, title: 'Módulo 3 — Psicologia e Simbolismo', subtitle: 'Psicologia analítica, arquétipos e simbolismo onírico', stage: 'Etapa I • Bases Teóricas' },
+            { id: 4, title: 'Módulo 4 — Fundamentos da Cartomancia', subtitle: 'Metodologia de perguntas, leitura de sequências e ética', stage: 'Etapa I • Bases Teóricas' },
+            { id: 5, title: 'Módulo 5 — Arcanos Maiores (I): 0 ao V', subtitle: 'Estudo aprofundado de O Louco até O Hierofante', stage: 'Etapa II • Arcanos Maiores' },
+            { id: 6, title: 'Módulo 6 — Arcanos Maiores (II): VI ao XI', subtitle: 'Estudo aprofundado de Os Enamorados até A Força', stage: 'Etapa II • Arcanos Maiores' },
+            { id: 7, title: 'Módulo 7 — Arcanos Maiores (III): XII ao XVI', subtitle: 'Estudo aprofundado de O Enforcado até A Torre', stage: 'Etapa II • Arcanos Maiores' },
+            { id: 8, title: 'Módulo 8 — Arcanos Maiores (IV): XVII ao XXI', subtitle: 'Estudo aprofundado de A Estrela até O Mundo', stage: 'Etapa II • Arcanos Maiores' },
+            { id: 9, title: 'Módulo 9 — Arcanos Menores: Paus', subtitle: 'Fundamentos do naipe de Paus e cartas do Ás ao 10', stage: 'Etapa III • Arcanos Menores' },
+            { id: 10, title: 'Módulo 10 — Arcanos Menores: Copas', subtitle: 'Fundamentos do naipe de Copas e cartas do Ás ao 10', stage: 'Etapa III • Arcanos Menores' },
+            { id: 11, title: 'Módulo 11 — Arcanos Menores: Espadas', subtitle: 'Fundamentos do naipe de Espadas e cartas do Ás ao 10', stage: 'Etapa III • Arcanos Menores' },
+            { id: 12, title: 'Módulo 12 — Arcanos Menores: Ouros', subtitle: 'Fundamentos do naipe de Ouros e cartas do Ás ao 10', stage: 'Etapa III • Arcanos Menores' },
+            { id: 13, title: 'Módulo 13 — Cartas da Corte', subtitle: 'Estudo individual das 16 figuras reais dos quatro naipes', stage: 'Etapa IV • Figuras da Corte' },
+            { id: 14, title: 'Módulo 14 — Interpretação Avançada', subtitle: 'Combinações complexas, modificadores e leitura psicológica', stage: 'Etapa V • Maestria Interpretativa' },
+            { id: 15, title: 'Módulo 15 — Sexualidade no Tarot', subtitle: 'Desejo, atração, dinâmicas de poder e compatibilidade', stage: 'Etapa V • Maestria Interpretativa' },
+            { id: 16, title: 'Módulo 16 — Espiritualidade no Tarot', subtitle: 'Mitologia, correspondências ocultistas, magia e elementos', stage: 'Etapa V • Maestria Interpretativa' },
+            { id: 17, title: 'Módulo 17 — Tiragens e Prática', subtitle: 'Métodos de tiragem, clarificação e estudos de caso', stage: 'Etapa VI • Prática Estruturada' }
+        ];
+
+        function chunkArray(arr, size) {
+            const res = [];
+            for (let i = 0; i < arr.length; i += size) res.push(arr.slice(i, i + size));
+            return res;
+        }
+
+        function generateFullCurriculum() {
+            const days = [];
+            let dayCounter = 1;
+            let taskCounter = 1;
+
+            const addDay = (params) => {
+                const mod = MODULES_CATALOG.find(m => m.id === params.moduleId);
+                const currentDayNum = dayCounter++;
+                days.push({
+                    id: `day-${String(currentDayNum).padStart(3, '0')}`,
+                    dayNumber: currentDayNum,
+                    moduleId: mod.id,
+                    moduleTitle: mod.title,
+                    stageTitle: mod.stage,
+                    theme: params.theme,
+                    objective: params.objective,
+                    cardId: params.cardId,
+                    isReview: params.isReview,
+                    tasks: params.topics.map(t => ({
+                        id: `task-${taskCounter++}`,
+                        title: t,
+                        completed: false
+                    }))
+                });
+            };
+
+            // Módulo 1
+            [
+                { theme: 'Origens Históricas e Primeiros Baralhos', objective: 'Organizar a pesquisa histórica sobre o surgimento dos primeiros baralhos.', topics: ['História e origem do Tarot', 'Tarot como jogo de cartas', 'Primeiros baralhos históricos', 'Tarot de Visconti-Sforza'] },
+                { theme: 'Tradição Clássica e Transição Esotérica', objective: 'Distribuir os tópicos referentes à tradição de Marselha e ao ocultismo.', topics: ['Tarot de Marselha', 'Surgimento do Tarot esotérico', 'Ocultismo europeu', 'Golden Dawn'] },
+                { theme: 'Escola Inglesa: Rider-Waite-Smith', objective: 'Mapear o estudo dos criadores e da estrutura do baralho RWS.', topics: ['Arthur Edward Waite', 'Pamela Colman Smith', 'Rider-Waite-Smith'] },
+                { theme: 'Escola de Thoth e Comparação', objective: 'Organizar a investigação sobre o sistema de Crowley.', topics: ['Aleister Crowley', 'Tarot de Thoth', 'Diferenças entre escolas'] },
+                { theme: 'Arquitetura Geral dos 78 Arcanos', objective: 'Catalogar as divisões estruturais entre arcanos, naipes e corte.', topics: ['Estrutura dos 78 arcanos', 'Arcanos Maiores e Menores', 'Os quatro naipes', 'Cartas numeradas', 'Cartas da corte'] },
+                { theme: 'Fundamentos do Simbolismo Iconográfico', objective: 'Estruturar o estudo dos elementos visuais recorrentes.', topics: ['Simbolismo visual', 'Simbolismo das cores', 'Simbolismo dos animais', 'Simbolismo dos objetos', 'Simbolismo dos cenários'] }
+            ].forEach(d => addDay({ moduleId: 1, ...d }));
+
+            // Módulo 2
+            [
+                { theme: 'Hermetismo e Fundamentos da Cabala', objective: 'Organizar o estudo inicial das leis herméticas e Cabala.', topics: ['Hermetismo', 'Cabala hermética', 'Árvore da Vida', 'Dez Sephiroth', 'Vinte e dois caminhos'] },
+                { theme: 'Astrologia Tradicional e Esotérica', objective: 'Distribuir correspondências astrológicas.', topics: ['Astrologia tradicional', 'Astrologia esotérica', 'Planetas', 'Signos'] },
+                { theme: 'Elementos e Modalidades Astrológicas', objective: 'Mapear qualidades elementais.', topics: ['Elementos', 'Modalidades astrológicas'] },
+                { theme: 'Sistemas Numerológicos', objective: 'Estruturar pesquisa comparativa entre numerologias.', topics: ['Numerologia pitagórica', 'Numerologia esotérica'] },
+                { theme: 'Alquimia e Arquétipos Universais', objective: 'Organizar levantamento de operações alquímicas.', topics: ['Alquimia', 'Metais planetários', 'Correspondências mitológicas', 'Arquétipos universais'] }
+            ].forEach(d => addDay({ moduleId: 2, ...d }));
+
+            // Módulo 3
+            [
+                { theme: 'Psicologia Analítica e Inconsciente Coletivo', objective: 'Organizar estudo introdutório a Jung.', topics: ['Carl Jung', 'Arquétipos', 'Inconsciente coletivo'] },
+                { theme: 'Estruturas da Psique', objective: 'Mapear complexos e polaridades psíquicas.', topics: ['Sombra', 'Persona', 'Anima e animus', 'Projeção psicológica'] },
+                { theme: 'Linguagem Onírica e Cores', objective: 'Pesquisa sobre sonhos e cores.', topics: ['Simbolismo dos sonhos', 'Psicologia das cores'] },
+                { theme: 'Dinâmicas Comportamentais e Individuação', objective: 'Consolidar mecanismos psíquicos.', topics: ['Comportamento humano', 'Desejo e repressão', 'Mecanismos de defesa', 'Individuação'] }
+            ].forEach(d => addDay({ moduleId: 3, ...d }));
+
+            // Módulo 4
+            [
+                { theme: 'Estruturação e Formulação de Perguntas', objective: 'Organizar estudo sobre clareza e escopo de questões.', topics: ['Formulação de perguntas', 'Perguntas abertas e fechadas', 'Contextualização'] },
+                { theme: 'Leitura de Cartas Isoladas e Sequências', objective: 'Mapear técnicas de análise individual e encadeamento.', topics: ['Cartas isoladas', 'Sequências', 'Cartas positivas, negativas e neutras', 'Cartas de confirmação'] },
+                { theme: 'Tensões, Bloqueios e Camadas Subjetivas', objective: 'Estruturar contradições e sentimentos.', topics: ['Contradições', 'Bloqueios', 'Sentimentos, pensamentos e intenções', 'Viés de confirmação'] },
+                { theme: 'Polaridades, Inversões e Ética', objective: 'Organizar estudo sobre cartas invertidas e ética.', topics: ['Cartas invertidas', 'Energia bloqueada e excessiva', 'Ética na leitura'] }
+            ].forEach(d => addDay({ moduleId: 4, ...d }));
+
+            addDay({ moduleId: 4, theme: 'Revisão Consolidada — Etapa I', objective: 'Revisar módulos 1 a 4.', isReview: true, topics: ['Revisão histórica e estrutural', 'Revisão esotérica', 'Revisão psicológica', 'Revisão de cartomancia'] });
+
+            // Módulos 5 a 8 (Arcanos Maiores)
+            const majorGroups = [
+                { moduleId: 5, indices: [0,1,2,3,4,5], review: 'Revisão Módulo 5 (0-V)' },
+                { moduleId: 6, indices: [6,7,8,9,10,11], review: 'Revisão Módulo 6 (VI-XI)' },
+                { moduleId: 7, indices: [12,13,14,15,16], review: 'Revisão Módulo 7 (XII-XVI)' },
+                { moduleId: 8, indices: [17,18,19,20,21], review: 'Revisão Módulo 8 (XVII-XXI)' }
+            ];
+            const topicChunks40 = chunkArray(FORTY_CARD_TOPICS, 8);
+
+            majorGroups.forEach(group => {
+                group.indices.forEach(majIdx => {
+                    const card = MAJOR_ARCANA_LIST[majIdx];
+                    topicChunks40.forEach((chunk, partIdx) => {
+                        const sub = FIVE_DAY_SUBTHEMES[partIdx];
+                        addDay({ moduleId: group.moduleId, theme: `Arcano ${card.num} — ${card.name} (${sub.label})`, objective: sub.objective, cardId: card.id, topics: chunk });
+                    });
+                });
+                addDay({ moduleId: group.moduleId, theme: group.review, objective: 'Consolidar Arcanos Maiores do bloco.', isReview: true, topics: ['Síntese comparativa', 'Correspondências herméticas', 'Combinações do bloco'] });
+            });
+
+            // Módulos 9 a 12 (Arcanos Menores)
+            const minorModules = [
+                { moduleId: 9, suitKey: 'wands', suitLabel: 'Paus', prefix: 'wands' },
+                { moduleId: 10, suitKey: 'cups', suitLabel: 'Copas', prefix: 'cups' },
+                { moduleId: 11, suitKey: 'swords', suitLabel: 'Espadas', prefix: 'swords' },
+                { moduleId: 12, suitKey: 'pentacles', suitLabel: 'Ouros', prefix: 'pent' }
+            ];
+
+            minorModules.forEach(mSuit => {
+                addDay({ moduleId: mSuit.moduleId, theme: `Estudo Geral do Naipe de ${mSuit.suitLabel} — Parte 1`, objective: 'Fundamentos elementais e numerológicos.', topics: SUIT_OVERVIEW_TOPICS.slice(0, 5) });
+                addDay({ moduleId: mSuit.moduleId, theme: `Estudo Geral do Naipe de ${mSuit.suitLabel} — Parte 2`, objective: 'Aplicações temáticas e combinações.', topics: SUIT_OVERVIEW_TOPICS.slice(5, 10) });
+
+                PIP_NAMES.forEach((pip, idx) => {
+                    const cardId = `${mSuit.prefix}-${idx + 1}`;
+                    const cardName = `${pip} de ${mSuit.suitLabel}`;
+                    topicChunks40.forEach((chunk, partIdx) => {
+                        const sub = FIVE_DAY_SUBTHEMES[partIdx];
+                        addDay({ moduleId: mSuit.moduleId, theme: `${cardName} (${sub.label})`, objective: sub.objective, cardId, topics: chunk });
+                    });
+                });
+                addDay({ moduleId: mSuit.moduleId, theme: `Revisão — Naipe de ${mSuit.suitLabel}`, objective: 'Revisar progressão numérica.', isReview: true, topics: [`Progressão Ás ao 10 de ${mSuit.suitLabel}`, 'Correspondências decanais', 'Combinações internas'] });
+            });
+
+            // Módulo 13 (Cartas da Corte)
+            const courtSubthemes = [
+                { label: 'Parte 1 — Arquétipo e Temperamento', objective: 'Organizar estudo da identidade arquetípica.' },
+                { label: 'Parte 2 — Afetividade e Relacionamentos', objective: 'Mapear vínculos emocionais e intenções.' },
+                { label: 'Parte 3 — Espiritualidade e Sombra', objective: 'Estruturar análise espiritual, inversões e combinações.' }
+            ];
+            const courtTopicChunks = [COURT_CARD_TOPICS.slice(0, 6), COURT_CARD_TOPICS.slice(6, 11), COURT_CARD_TOPICS.slice(11, 17)];
+
+            SUITS_META.forEach(suit => {
+                COURT_NAMES.forEach((court, idx) => {
+                    const cardId = `${suit.prefix}-court-${idx + 1}`;
+                    const cardName = `${court} de ${suit.label}`;
+                    courtTopicChunks.forEach((chunk, partIdx) => {
+                        addDay({ moduleId: 13, theme: `${cardName} (${courtSubthemes[partIdx].label})`, objective: courtSubthemes[partIdx].objective, cardId, topics: chunk });
+                    });
+                });
+            });
+            addDay({ moduleId: 13, theme: 'Revisão — As 16 Cartas da Corte', objective: 'Comparar hierarquias.', isReview: true, topics: ['Comparativo por hierarquia', 'Comparativo por naipe', 'Perfis psicológicos'] });
+
+            // Módulo 14
+            [
+                { theme: 'Dinâmicas de Combinação por Quantidade', objective: 'Estudo técnico de agrupamentos.', topics: ['Combinações de duas cartas', 'Combinações de três cartas', 'Combinações de quatro ou mais', 'Por naipe', 'Entre elementos'] },
+                { theme: 'Modificadores e Tensões Narrativas', objective: 'Mapear alteração de sentido.', topics: ['Contradições', 'Confirmações', 'Intensificações', 'Cartas que modificam outras'] },
+                { theme: 'Representação de Pessoas e Aparência', objective: 'Critérios para leitura de sujeitos.', topics: ['Cartas da corte representando pessoas', 'Identificação em tiragens', 'Personalidade', 'Aparência'] },
+                { theme: 'Acontecimentos e Subtextos', objective: 'Eventos objetivos e camadas ocultas.', topics: ['Acontecimentos', 'Segredos', 'Sentimentos ocultos', 'Interpretações sexuais', 'Espirituais'] }
+            ].forEach(d => addDay({ moduleId: 14, ...d }));
+
+            // Módulo 15
+            [
+                { theme: 'Desejo e Atração Erótica', objective: 'Indicadores simbólicos de libido.', topics: ['Libido', 'Desejo', 'Atração física', 'Atração emocional', 'Fantasias', 'Fetiches'] },
+                { theme: 'Polaridade, Sedução e Poder', objective: 'Dinâmicas de condução e receptividade.', topics: ['Sedução', 'Dominância', 'Submissão', 'Dinâmicas de poder', 'Iniciativa'] },
+                { theme: 'Intimidade e Bloqueios', objective: 'Análise de abertura emocional.', topics: ['Intimidade', 'Bloqueios', 'Inseguranças'] },
+                { theme: 'Compatibilidade Sexual', objective: 'Configurações de vínculo.', topics: ['Sexualidade casual', 'Em relacionamentos', 'Compatibilidade', 'Combinações sexuais'] }
+            ].forEach(d => addDay({ moduleId: 15, ...d }));
+
+            // Módulo 16
+            [
+                { theme: 'Panteões e Mitologia', objective: 'Correspondências mitológicas.', topics: ['Divindades', 'Mitologia', 'Arquétipos espirituais', 'Anjos', 'Demônios', 'Guias espirituais'] },
+                { theme: 'Percepção Sutil e Sonhos', objective: 'Intuição e mediunidade.', topics: ['Mediunidade', 'Intuição', 'Sonhos', 'Proteção espiritual', 'Desenvolvimento'] },
+                { theme: 'Tradições Mágicas e Rituais', objective: 'Magia cerimonial e bruxaria.', topics: ['Magia cerimonial', 'Bruxaria', 'Rituais'] },
+                { theme: 'Correspondências Naturais', objective: 'Tabelas de ervas e cristais.', topics: ['Ervas', 'Cristais', 'Elementos', 'Planetas', 'Diferenças religiosas'] }
+            ].forEach(d => addDay({ moduleId: 16, ...d }));
+
+            // Módulo 17
+            [
+                { theme: 'Tiragens Fundamentais (1 e 3 Cartas)', objective: 'Tiragens de síntese e tríades.', topics: ['Uma carta', 'Três cartas', 'Passado, presente, futuro', 'Situação, obstáculo, conselho', 'Pensamentos, sentimentos, intenções'] },
+                { theme: 'Tiragens Temáticas', objective: 'Esquemas específicos.', topics: ['Tiragem amorosa', 'Sexual', 'Profissional', 'Espiritual'] },
+                { theme: 'Tiragens Panorâmicas', objective: 'Cruz Celta e Mandala.', topics: ['Cruz Celta', 'Mandala astrológica'] },
+                { theme: 'Recursos Técnicos', objective: 'Significadoras e clarificação.', topics: ['Temporais', 'Personalidade', 'Compatibilidade', 'Significadoras', 'Fundo do baralho', 'Clarificação'] },
+                { theme: 'Prática e Estudos de Caso', objective: 'Rotina analítica.', topics: ['Estudos de caso', 'Diário de tiragens', 'Revisão das leituras'] }
+            ].forEach(d => addDay({ moduleId: 17, ...d }));
+
+            addDay({ moduleId: 17, theme: 'Revisão Geral de Encerramento', objective: 'Revisão panorâmica de todos os 17 módulos.', isReview: true, topics: ['Integração metodológica', 'Síntese dos 78 arcanos', 'Protocolos finais de ética e prática'] });
+
+            return days;
+        }
+
+        const STORAGE_KEY = 'tarot_study_planner_v2';
+
+        function getTodayISO() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatDatePTBR(isoDate) {
+            if (!isoDate) return '—';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function formatFullDateHeader() {
+            return new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+        }
+
+        function createInitialState() {
+            const initialDays = generateFullCurriculum();
+            return {
+                days: initialDays,
+                favorites: [],
+                dayNotes: {},
+                cardDates: {},
+                notes: [],
+                settings: {
+                    userName: 'Estudante',
+                    startDate: getTodayISO(),
+                    daysPerWeek: 5,
+                    visualReminders: true
+                },
+                activityLog: {},
+                lastVisitedDayId: initialDays[0]?.id || 'day-001'
+            };
+        }
+
+        function loadPlannerState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return createInitialState();
+                const parsed = JSON.parse(raw);
+                if (!parsed.days || !Array.isArray(parsed.days) || parsed.days.length === 0) return createInitialState();
+                return Object.assign(createInitialState(), parsed);
+            } catch (e) {
+                return createInitialState();
+            }
+        }
+
+        // Alpine App Component
+        function tarotPlannerApp() {
+            return {
+                state: loadPlannerState(),
+                activePage: 'dashboard',
+                selectedDayId: 'day-001',
+                mobileMenuOpen: false,
+                toastMessage: null,
+
+                // Cronograma search & filter
+                scheduleSearch: '',
+                scheduleFilter: 'all',
+                expandedModules: { 1: true },
+
+                // Daily notes model
+                dailyNotesModel: { personal: '', observations: '' },
+
+                // Library
+                librarySuitTab: 'all',
+                librarySearch: '',
+                modalCard: null,
+                allCardsList: ALL_78_CARDS,
+                modulesCatalog: MODULES_CATALOG,
+
+                // Calendar state
+                calYear: new Date().getFullYear(),
+                calMonth: new Date().getMonth(),
+
+                // Notes page
+                notesSearch: '',
+                notesModuleFilter: 'all',
+                notesCardFilter: 'all',
+                isNoteFormOpen: false,
+                editingNoteId: null,
+                noteFormTitle: '',
+                noteFormContent: '',
+                noteFormModuleId: '',
+                noteFormCardId: '',
+
+                navItems: [
+                    { id: 'dashboard', label: 'Dashboard', icon: 'compass' },
+                    { id: 'schedule', label: 'Cronograma Completo', icon: 'calendar', badge: '395d' },
+                    { id: 'daily', label: 'Estudo Diário', icon: 'book-open' },
+                    { id: 'library', label: 'Biblioteca de Cartas', icon: 'layers', badge: '78' },
+                    { id: 'progress', label: 'Meu Progresso', icon: 'bar-chart-3' },
+                    { id: 'notes', label: 'Anotações', icon: 'file-text' },
+                    { id: 'settings', label: 'Configurações', icon: 'settings' }
+                ],
+
+                init() {
+                    this.selectedDayId = this.state.lastVisitedDayId || this.state.days[0].id;
+                    this.syncDailyNotes();
+                    this.$watch('state', () => {
+                        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch (e) {}
+                    }, { deep: true });
+                    this.$nextTick(() => lucide.createIcons());
+                    this.$watch('activePage', () => this.$nextTick(() => lucide.createIcons()));
+                },
+
+                showToast(msg) {
+                    this.toastMessage = msg;
+                    setTimeout(() => { if (this.toastMessage === msg) this.toastMessage = null; }, 3000);
+                },
+
+                // Métricas
+                get metrics() {
+                    const totalDays = this.state.days.length;
+                    let completedDaysCount = 0;
+                    let totalTasks = 0;
+                    let completedTasks = 0;
+
+                    const moduleStats = {};
+                    MODULES_CATALOG.forEach(m => { moduleStats[m.id] = { totalDays: 0, completedDays: 0, totalTasks: 0, completedTasks: 0 }; });
+
+                    const cardTaskStats = {};
+                    ALL_78_CARDS.forEach(c => { cardTaskStats[c.id] = { totalTasks: 0, completedTasks: 0, dayIds: [] }; });
+
+                    this.state.days.forEach(day => {
+                        const dayTotal = day.tasks.length;
+                        const dayDone = day.tasks.filter(t => t.completed).length;
+                        const isComplete = dayTotal > 0 && dayDone === dayTotal;
+
+                        totalTasks += dayTotal;
+                        completedTasks += dayDone;
+                        if (isComplete) completedDaysCount++;
+
+                        if (moduleStats[day.moduleId]) {
+                            moduleStats[day.moduleId].totalDays++;
+                            if (isComplete) moduleStats[day.moduleId].completedDays++;
+                            moduleStats[day.moduleId].totalTasks += dayTotal;
+                            moduleStats[day.moduleId].completedTasks += dayDone;
+                        }
+
+                        if (day.cardId && cardTaskStats[day.cardId]) {
+                            cardTaskStats[day.cardId].totalTasks += dayTotal;
+                            cardTaskStats[day.cardId].completedTasks += dayDone;
+                            cardTaskStats[day.cardId].dayIds.push(day.id);
+                        }
+                    });
+
+                    const overallPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 1000) / 10 : 0;
+                    const completedModulesCount = Object.values(moduleStats).filter(m => m.totalDays > 0 && m.completedDays === m.totalDays).length;
+                    const studiedCardsCount = Object.values(cardTaskStats).filter(c => c.totalTasks > 0 && c.completedTasks === c.totalTasks).length;
+
+                    const nextUnfinishedIdx = this.state.days.findIndex(d => d.tasks.some(t => !t.completed));
+                    const currentStudyDayIndex = nextUnfinishedIdx === -1 ? 0 : nextUnfinishedIdx;
+                    const currentStudyDay = this.state.days[currentStudyDayIndex] || this.state.days[0];
+
+                    // Streak calculation
+                    const activeDates = Object.keys(this.state.activityLog).filter(d => (this.state.activityLog[d]?.tasksCompleted || 0) > 0).sort();
+                    let currentStreak = 0;
+                    if (activeDates.length > 0) {
+                        const todayStr = getTodayISO();
+                        const yest = new Date();
+                        yest.setDate(yest.getDate() - 1);
+                        const yStr = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, '0')}-${String(yest.getDate()).padStart(2, '0')}`;
+                        const lastActive = activeDates[activeDates.length - 1];
+                        if (lastActive === todayStr || lastActive === yStr) {
+                            currentStreak = 1;
+                            let checkDate = new Date(lastActive + 'T12:00:00');
+                            while (true) {
+                                checkDate.setDate(checkDate.getDate() - 1);
+                                const prevStr = `${checkDate.getFullYear()}-${String(checkDate.getMonth() + 1).padStart(2, '0')}-${String(checkDate.getDate()).padStart(2, '0')}`;
+                                if (this.state.activityLog[prevStr]?.tasksCompleted > 0) currentStreak++;
+                                else break;
+                            }
+                        }
+                    }
+
+                    return {
+                        totalDays, completedDaysCount, totalTasks, completedTasks, overallPercentage,
+                        completedModulesCount, studiedCardsCount, currentStudyDay, currentStudyDayIndex,
+                        currentStreak, moduleStats, cardTaskStats
+                    };
+                },
+
+                calculateScheduledDate(dayIndex) {
+                    return this.calculateScheduledDateForDay(dayIndex);
+                },
+
+                calculateScheduledDateForDay(dayIndex) {
+                    const safeDaysPerWeek = Math.max(1, Math.min(7, this.state.settings.daysPerWeek || 5));
+                    const parts = (this.state.settings.startDate || getTodayISO()).split('-').map(Number);
+                    const start = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+
+                    if (safeDaysPerWeek === 7) {
+                        start.setDate(start.getDate() + dayIndex);
+                    } else {
+                        const allowedDays = [1, 2, 3, 4, 5]; // Seg a Sex
+                        let current = new Date(start);
+                        let counted = 0;
+                        while (!allowedDays.includes(current.getDay())) current.setDate(current.getDate() + 1);
+                        while (counted < dayIndex) {
+                            current.setDate(current.getDate() + 1);
+                            if (allowedDays.includes(current.getDay())) counted++;
+                        }
+                        start.setTime(current.getTime());
+                    }
+                    const ry = start.getFullYear();
+                    const rm = String(start.getMonth() + 1).padStart(2, '0');
+                    const rd = String(start.getDate()).padStart(2, '0');
+                    return `${ry}-${rm}-${rd}`;
+                },
+
+                // Ações de Tarefas e Dias
+                toggleTask(dayId, taskId) {
+                    const today = getTodayISO();
+                    let deltaTasks = 0, deltaDays = 0, affectedCardId = null;
+
+                    this.state.days = this.state.days.map(day => {
+                        if (day.id !== dayId) return day;
+                        affectedCardId = day.cardId;
+                        const wasComplete = day.tasks.every(t => t.completed);
+
+                        const updatedTasks = day.tasks.map(task => {
+                            if (task.id !== taskId) return task;
+                            const nextComp = !task.completed;
+                            deltaTasks = nextComp ? 1 : -1;
+                            return Object.assign({}, task, { completed: nextComp, completedAt: nextComp ? today : undefined });
+                        });
+
+                        const isNowComplete = updatedTasks.every(t => t.completed);
+                        if (!wasComplete && isNowComplete) deltaDays = 1;
+                        if (wasComplete && !isNowComplete) deltaDays = -1;
+
+                        return Object.assign({}, day, { tasks: updatedTasks });
+                    });
+
+                    // Atualizar card dates
+                    if (affectedCardId) {
+                        const cardDays = this.state.days.filter(d => d.cardId === affectedCardId);
+                        const allCardTasks = cardDays.flatMap(d => d.tasks);
+                        const doneCount = allCardTasks.filter(t => t.completed).length;
+                        const existing = this.state.cardDates[affectedCardId] || {};
+
+                        if (doneCount === 0) delete this.state.cardDates[affectedCardId];
+                        else if (doneCount === allCardTasks.length) {
+                            this.state.cardDates[affectedCardId] = { startedAt: existing.startedAt || today, completedAt: today };
+                        } else {
+                            this.state.cardDates[affectedCardId] = { startedAt: existing.startedAt || today, completedAt: undefined };
+                        }
+                    }
+
+                    // Log
+                    const curLog = this.state.activityLog[today] || { date: today, tasksCompleted: 0, daysCompleted: 0 };
+                    this.state.activityLog[today] = {
+                        date: today,
+                        tasksCompleted: Math.max(0, curLog.tasksCompleted + deltaTasks),
+                        daysCompleted: Math.max(0, curLog.daysCompleted + deltaDays)
+                    };
+                    this.$nextTick(() => lucide.createIcons());
+                },
+
+                toggleDayComplete(dayId) {
+                    const today = getTodayISO();
+                    const targetDay = this.state.days.find(d => d.id === dayId);
+                    if (!targetDay) return;
+
+                    const isCurrentlyComplete = targetDay.tasks.every(t => t.completed);
+                    const nextStatus = !isCurrentlyComplete;
+                    const deltaTasks = nextStatus ? targetDay.tasks.filter(t => !t.completed).length : -targetDay.tasks.length;
+                    const deltaDays = nextStatus ? 1 : -1;
+
+                    this.state.days = this.state.days.map(day => {
+                        if (day.id !== dayId) return day;
+                        return Object.assign({}, day, {
+                            tasks: day.tasks.map(t => Object.assign({}, t, { completed: nextStatus, completedAt: nextStatus ? t.completedAt || today : undefined }))
+                        });
+                    });
+
+                    if (targetDay.cardId) {
+                        const cardDays = this.state.days.filter(d => d.cardId === targetDay.cardId);
+                        const allCardTasks = cardDays.flatMap(d => d.tasks);
+                        const doneCount = allCardTasks.filter(t => t.completed).length;
+                        const existing = this.state.cardDates[targetDay.cardId] || {};
+                        if (doneCount === 0) delete this.state.cardDates[targetDay.cardId];
+                        else if (doneCount === allCardTasks.length) {
+                            this.state.cardDates[targetDay.cardId] = { startedAt: existing.startedAt || today, completedAt: today };
+                        } else {
+                            this.state.cardDates[targetDay.cardId] = { startedAt: existing.startedAt || today, completedAt: undefined };
+                        }
+                    }
+
+                    const curLog = this.state.activityLog[today] || { date: today, tasksCompleted: 0, daysCompleted: 0 };
+                    this.state.activityLog[today] = {
+                        date: today,
+                        tasksCompleted: Math.max(0, curLog.tasksCompleted + deltaTasks),
+                        daysCompleted: Math.max(0, curLog.daysCompleted + deltaDays)
+                    };
+
+                    this.showToast('Status do dia atualizado.');
+                    this.$nextTick(() => lucide.createIcons());
+                },
+
+                toggleFavorite(dayId) {
+                    const idx = this.state.favorites.indexOf(dayId);
+                    if (idx > -1) this.state.favorites.splice(idx, 1);
+                    else this.state.favorites.push(dayId);
+                },
+
+                isFavorite(dayId) {
+                    return this.state.favorites.includes(dayId);
+                },
+
+                isDayCompleted(day) {
+                    return day.tasks.length > 0 && day.tasks.every(t => t.completed);
+                },
+
+                getDayCompletedCount(day) {
+                    return day.tasks.filter(t => t.completed).length;
+                },
+
+                getDayPct(day) {
+                    if (day.tasks.length === 0) return 0;
+                    return Math.round((this.getDayCompletedCount(day) / day.tasks.length) * 100);
+                },
+
+                getTodayTasksDone() {
+                    return this.metrics.currentStudyDay.tasks.filter(t => t.completed).length;
+                },
+
+                getTodayTaskPct() {
+                    const tasks = this.metrics.currentStudyDay.tasks;
+                    if (tasks.length === 0) return 0;
+                    return Math.round((this.getTodayTasksDone() / tasks.length) * 100);
+                },
+
+                openDailyStudy(dayId) {
+                    this.selectedDayId = dayId;
+                    this.state.lastVisitedDayId = dayId;
+                    this.activePage = 'daily';
+                    this.syncDailyNotes();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    this.$nextTick(() => lucide.createIcons());
+                },
+
+                get currentDay() {
+                    return this.state.days.find(d => d.id === this.selectedDayId) || this.state.days[0];
+                },
+
+                get currentDayIndex() {
+                    return this.state.days.findIndex(d => d.id === this.selectedDayId);
+                },
+
+                getPrevDayId() {
+                    const idx = this.currentDayIndex;
+                    return idx > 0 ? this.state.days[idx - 1].id : null;
+                },
+
+                getNextDayId() {
+                    const idx = this.currentDayIndex;
+                    return idx < this.state.days.length - 1 ? this.state.days[idx + 1].id : null;
+                },
+
+                navigateDay(dir) {
+                    const idx = this.currentDayIndex;
+                    const nextIdx = idx + dir;
+                    if (nextIdx >= 0 && nextIdx < this.state.days.length) {
+                        this.openDailyStudy(this.state.days[nextIdx].id);
+                    }
+                },
+
+                syncDailyNotes() {
+                    const notes = this.state.dayNotes[this.selectedDayId] || { personal: '', observations: '' };
+                    this.dailyNotesModel = { personal: notes.personal, observations: notes.observations };
+                },
+
+                saveDailyNotes() {
+                    this.state.dayNotes[this.selectedDayId] = {
+                        personal: this.dailyNotesModel.personal,
+                        observations: this.dailyNotesModel.observations
+                    };
+                    this.showToast('Anotações e progresso salvos.');
+                },
+
+                // Calendário Dashboard
+                getFormattedMonthName() {
+                    return new Date(this.calYear, this.calMonth, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+                },
+
+                prevMonth() {
+                    if (this.calMonth === 0) { this.calMonth = 11; this.calYear--; } else { this.calMonth--; }
+                },
+
+                nextMonth() {
+                    if (this.calMonth === 11) { this.calMonth = 0; this.calYear++; } else { this.calMonth++; }
+                },
+
+                renderCalendarCells() {
+                    const firstDay = new Date(this.calYear, this.calMonth, 1).getDay();
+                    const daysInMonth = new Date(this.calYear, this.calMonth + 1, 0).getDate();
+                    let html = '';
+
+                    // Mapeamento data ISO -> StudyDay
+                    const dateMap = {};
+                    this.state.days.forEach((day, idx) => {
+                        const iso = this.calculateScheduledDateForDay(idx);
+                        if (!dateMap[iso]) dateMap[iso] = day;
+                    });
+
+                    for (let i = 0; i < firstDay; i++) {
+                        html += '<div class="h-9"></div>';
+                    }
+
+                    const todayStr = getTodayISO();
+
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        const iso = `${this.calYear}-${String(this.calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                        const scheduled = dateMap[iso];
+                        const isToday = (iso === todayStr);
+                        const isCompleted = scheduled && scheduled.tasks.every(t => t.completed);
+                        const hasActivity = (this.state.activityLog[iso]?.tasksCompleted || 0) > 0;
+
+                        let cls = 'h-9 rounded-xl text-xs flex flex-col items-center justify-center relative transition-all ';
+                        if (isCompleted) {
+                            cls += 'bg-[#A94F79] text-white font-semibold';
+                        } else if (scheduled) {
+                            cls += 'bg-[#FFF4F8] text-[#51434B] border border-[#E9A9C3]/60 hover:border-[#A94F79] font-medium cursor-pointer';
+                        } else {
+                            cls += 'text-[#51434B]/45';
+                        }
+                        if (isToday) cls += ' ring-2 ring-[#D77FA5] ring-offset-1';
+
+                        const clickAttr = scheduled ? `@click="openDailyStudy('${scheduled.id}')"` : '';
+                        const titleAttr = scheduled ? `title="Dia ${String(scheduled.dayNumber).padStart(2, '0')}: ${scheduled.theme}"` : '';
+
+                        html += `<button ${clickAttr} ${titleAttr} class="${cls}"><span>${d}</span>${hasActivity && !isCompleted ? '<span class="w-1 h-1 rounded-full bg-[#A94F79] absolute bottom-1"></span>' : ''}</button>`;
+                    }
+                    return html;
+                },
+
+                getUpcomingDays() {
+                    const idx = this.metrics.currentStudyDayIndex;
+                    return this.state.days.slice(idx + 1, idx + 5);
+                },
+
+                // Cronograma Completo Helpers
+                toggleModule(modId) {
+                    this.expandedModules[modId] = !this.expandedModules[modId];
+                },
+                isModuleExpanded(modId) {
+                    return !!this.expandedModules[modId];
+                },
+                expandAllModules() {
+                    const all = {};
+                    MODULES_CATALOG.forEach(m => all[m.id] = true);
+                    this.expandedModules = all;
+                },
+                collapseAllModules() {
+                    this.expandedModules = {};
+                },
+                getModuleTotalDays(modId) {
+                    return this.state.days.filter(d => d.moduleId === modId).length;
+                },
+                getModuleTotalTasksCount(modId) {
+                    return this.state.days.filter(d => d.moduleId === modId).reduce((acc, d) => acc + d.tasks.length, 0);
+                },
+                getModuleCompletedTasksCount(modId) {
+                    return this.state.days.filter(d => d.moduleId === modId).reduce((acc, d) => acc + d.tasks.filter(t => t.completed).length, 0);
+                },
+                getModuleCompletedDays(modId) {
+                    return this.state.days.filter(d => d.moduleId === modId && d.tasks.length > 0 && d.tasks.every(t => t.completed)).length;
+                },
+                getModulePct(modId) {
+                    const tot = this.getModuleTotalTasksCount(modId);
+                    const done = this.getModuleCompletedTasksCount(modId);
+                    return tot > 0 ? Math.round((done / tot) * 100) : 0;
+                },
+                isModuleVisibleInSearch(modId) {
+                    const days = this.getFilteredDaysForModule(modId);
+                    return days.length > 0;
+                },
+                getFilteredDaysForModule(modId) {
+                    const q = this.scheduleSearch.trim().toLowerCase();
+                    return this.state.days.filter(day => {
+                        if (day.moduleId !== modId) return false;
+                        const done = day.tasks.filter(t => t.completed).length;
+                        const total = day.tasks.length;
+                        const isFav = this.isFavorite(day.id);
+
+                        if (this.scheduleFilter === 'not_started' && done > 0) return false;
+                        if (this.scheduleFilter === 'in_progress' && (done === 0 || done === total)) return false;
+                        if (this.scheduleFilter === 'completed' && done < total) return false;
+                        if (this.scheduleFilter === 'favorites' && !isFav) return false;
+
+                        if (q) {
+                            const matchNum = `dia ${String(day.dayNumber).padStart(2, '0')}`.includes(q) || `dia ${day.dayNumber}`.includes(q);
+                            const matchTheme = day.theme.toLowerCase().includes(q);
+                            const matchMod = day.moduleTitle.toLowerCase().includes(q);
+                            const matchTask = day.tasks.some(t => t.title.toLowerCase().includes(q));
+                            if (!matchNum && !matchTheme && !matchMod && !matchTask) return false;
+                        }
+                        return true;
+                    });
+                },
+
+                // Biblioteca de Cartas Helpers
+                getFilteredCards() {
+                    const q = this.librarySearch.trim().toLowerCase();
+                    return ALL_78_CARDS.filter(c => {
+                        if (this.librarySuitTab !== 'all' && c.suit !== this.librarySuitTab) return false;
+                        if (q) {
+                            return c.name.toLowerCase().includes(q) || c.numberLabel.toLowerCase().includes(q) || c.suitLabel.toLowerCase().includes(q);
+                        }
+                        return true;
+                    });
+                },
+                getCardStats(cardId) {
+                    return this.metrics.cardTaskStats[cardId] || { totalTasks: 0, completedTasks: 0, dayIds: [] };
+                },
+                getCardPct(cardId) {
+                    const st = this.getCardStats(cardId);
+                    return st.totalTasks > 0 ? Math.round((st.completedTasks / st.totalTasks) * 100) : 0;
+                },
+                getCardStatusLabel(cardId) {
+                    const st = this.getCardStats(cardId);
+                    if (st.completedTasks === 0) return 'Não iniciada';
+                    if (st.completedTasks < st.totalTasks) return 'Em andamento';
+                    return 'Concluída';
+                },
+                getCardStatusStyle(cardId) {
+                    const st = this.getCardStats(cardId);
+                    if (st.completedTasks === 0) return 'bg-[#FFF4F8] text-[#51434B]/70 border-[#F8DCE8]';
+                    if (st.completedTasks < st.totalTasks) return 'bg-[#F8DCE8] text-[#A94F79] border-[#E9A9C3]';
+                    return 'bg-[#A94F79] text-white border-[#A94F79]';
+                },
+                getCardDates(cardId) {
+                    return this.state.cardDates[cardId] || {};
+                },
+                openCardModal(card) {
+                    this.modalCard = card;
+                    this.$nextTick(() => lucide.createIcons());
+                },
+                getDaysForCard(cardId) {
+                    return this.state.days.filter(d => d.cardId === cardId);
+                },
+
+                // Meu Progresso Charts HTML
+                renderWeeklyChart() {
+                    const daysData = [];
+                    for (let i = 6; i >= 0; i--) {
+                        const d = new Date();
+                        d.setDate(d.getDate() - i);
+                        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                        const label = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+                        daysData.push({ label, tasks: this.state.activityLog[iso]?.tasksCompleted || 0 });
+                    }
+                    const maxVal = Math.max(5, ...daysData.map(d => d.tasks));
+                    let html = '';
+                    daysData.forEach(item => {
+                        const hPct = Math.round((item.tasks / maxVal) * 100);
+                        html += `<div class="flex-1 flex flex-col items-center gap-1.5"><span class="text-[11px] font-semibold text-[#A94F79]">${item.tasks}</span><div class="w-full max-w-[34px] h-28 bg-[#FFF4F8] rounded-t-xl flex items-end overflow-hidden border border-[#F8DCE8]"><div class="w-full bg-gradient-to-t from-[#A94F79] to-[#E9A9C3] rounded-t-lg transition-all duration-500" style="height: ${Math.max(item.tasks > 0 ? 12 : 0, hPct)}%"></div></div><span class="text-[10px] text-[#51434B]/70">${item.label}</span></div>`;
+                    });
+                    return html;
+                },
+                renderMonthlyChart() {
+                    const weeksData = [];
+                    for (let w = 3; w >= 0; w--) {
+                        let sum = 0;
+                        for (let d = 0; d < 7; d++) {
+                            const dt = new Date();
+                            dt.setDate(dt.getDate() - (w * 7 + d));
+                            const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                            sum += this.state.activityLog[iso]?.tasksCompleted || 0;
+                        }
+                        weeksData.push({ label: w === 0 ? 'Semana Atual' : `Há ${w} sem.`, tasks: sum });
+                    }
+                    const maxVal = Math.max(10, ...weeksData.map(w => w.tasks));
+                    let html = '';
+                    weeksData.forEach(wk => {
+                        const hPct = Math.round((wk.tasks / maxVal) * 100);
+                        html += `<div class="flex-1 flex flex-col items-center gap-1.5"><span class="text-[11px] font-semibold text-[#A94F79]">${wk.tasks}</span><div class="w-full max-w-[48px] h-28 bg-[#FFF4F8] rounded-t-xl flex items-end overflow-hidden border border-[#F8DCE8]"><div class="w-full bg-gradient-to-t from-[#D77FA5] to-[#F8DCE8] rounded-t-lg transition-all duration-500" style="height: ${Math.max(wk.tasks > 0 ? 12 : 0, hPct)}%"></div></div><span class="text-[10px] text-[#51434B]/70 text-center">${wk.label}</span></div>`;
+                    });
+                    return html;
+                },
+                renderHeatmap() {
+                    let html = '';
+                    for (let i = 27; i >= 0; i--) {
+                        const dt = new Date();
+                        dt.setDate(dt.getDate() - i);
+                        const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                        const count = this.state.activityLog[iso]?.tasksCompleted || 0;
+                        const label = formatDatePTBR(iso);
+
+                        let bg = 'bg-[#FFF4F8] border-[#F8DCE8]';
+                        if (count >= 8) bg = 'bg-[#A94F79] border-[#A94F79] text-white';
+                        else if (count >= 4) bg = 'bg-[#D77FA5] border-[#D77FA5] text-white';
+                        else if (count >= 1) bg = 'bg-[#F8DCE8] border-[#E9A9C3] text-[#A94F79]';
+
+                        html += `<div title="${label}: ${count} tópicos" class="aspect-square rounded-xl border flex flex-col items-center justify-center text-[10px] font-medium ${bg}"><span>${label.slice(0,5)}</span><span class="font-bold">${count}</span></div>`;
+                    }
+                    return html;
+                },
+                renderRecentHistoryList() {
+                    const entries = Object.values(this.state.activityLog).filter(e => e.tasksCompleted > 0 || e.daysCompleted > 0).sort((a,b) => b.date.localeCompare(a.date)).slice(0, 10);
+                    if (entries.length === 0) {
+                        return `<div class="p-8 rounded-2xl bg-[#FFF4F8] border border-[#F8DCE8] text-center"><p class="text-xs text-[#51434B]/75">Nenhuma atividade registrada ainda.</p></div>`;
+                    }
+                    let html = '';
+                    entries.forEach(item => {
+                        html += `<div class="p-3 rounded-2xl bg-[#FFF4F8]/70 border border-[#F8DCE8] flex items-center justify-between text-xs"><span class="font-semibold text-[#51434B]">${formatDatePTBR(item.date)}</span><span class="text-[#A94F79] font-medium">${item.tasksCompleted} tópicos</span></div>`;
+                    });
+                    return html;
+                },
+
+                // Anotações Pessoais Independentes
+                openNoteForm(note) {
+                    if (note) {
+                        this.editingNoteId = note.id;
+                        this.noteFormTitle = note.title;
+                        this.noteFormContent = note.content;
+                        this.noteFormModuleId = note.moduleId || '';
+                        this.noteFormCardId = note.cardId || '';
+                    } else {
+                        this.editingNoteId = null;
+                        this.noteFormTitle = '';
+                        this.noteFormContent = '';
+                        this.noteFormModuleId = '';
+                        this.noteFormCardId = '';
+                    }
+                    this.isNoteFormOpen = true;
+                },
+                saveNote() {
+                    if (!this.noteFormTitle.trim() && !this.noteFormContent.trim()) return;
+                    const nowISO = new Date().toISOString();
+                    if (this.editingNoteId) {
+                        this.state.notes = this.state.notes.map(n => n.id === this.editingNoteId ? Object.assign({}, n, {
+                            title: this.noteFormTitle.trim() || 'Anotação sem título',
+                            content: this.noteFormContent,
+                            moduleId: this.noteFormModuleId ? Number(this.noteFormModuleId) : undefined,
+                            cardId: this.noteFormCardId || undefined,
+                            updatedAt: nowISO
+                        }) : n);
+                        this.showToast('Anotação atualizada.');
+                    } else {
+                        this.state.notes.unshift({
+                            id: `note-${Date.now()}`,
+                            title: this.noteFormTitle.trim() || 'Anotação sem título',
+                            content: this.noteFormContent,
+                            moduleId: this.noteFormModuleId ? Number(this.noteFormModuleId) : undefined,
+                            cardId: this.noteFormCardId || undefined,
+                            createdAt: nowISO,
+                            updatedAt: nowISO
+                        });
+                        this.showToast('Anotação criada.');
+                    }
+                    this.isNoteFormOpen = false;
+                },
+                deleteNote(id) {
+                    this.state.notes = this.state.notes.filter(n => n.id !== id);
+                    this.showToast('Anotação excluída.');
+                },
+                getFilteredNotes() {
+                    const q = this.notesSearch.trim().toLowerCase();
+                    return this.state.notes.filter(n => {
+                        if (this.notesModuleFilter !== 'all' && String(n.moduleId || '') !== String(this.notesModuleFilter)) return false;
+                        if (this.notesCardFilter !== 'all' && (n.cardId || '') !== this.notesCardFilter) return false;
+                        if (q) {
+                            return n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q);
+                        }
+                        return true;
+                    });
+                },
+                getModuleTitle(modId) {
+                    const m = MODULES_CATALOG.find(x => x.id === modId);
+                    return m ? m.title : '';
+                },
+                getCardName(cardId) {
+                    const c = ALL_78_CARDS.find(x => x.id === cardId);
+                    return c ? c.name : '';
+                },
+
+                // Configurações
+                saveSettings() {
+                    this.showToast('Configurações salvas.');
+                },
+                exportJSON() {
+                    const dataStr = JSON.stringify(this.state, null, 2);
+                    const blob = new Blob([dataStr], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `tarot-study-planner-backup-${getTodayISO()}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                },
+                importJSON(e) {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        try {
+                            const parsed = JSON.parse(reader.result);
+                            if (parsed && Array.isArray(parsed.days)) {
+                                this.state = Object.assign(createInitialState(), parsed);
+                                this.showToast('Backup restaurado com sucesso.');
+                            }
+                        } catch (err) {}
+                    };
+                    reader.readAsText(file);
+                },
+                resetProgress() {
+                    const fresh = createInitialState();
+                    fresh.settings = this.state.settings;
+                    this.state = fresh;
+                    this.selectedDayId = fresh.days[0].id;
+                    this.showToast('Todo o progresso foi reiniciado para 0%.');
+                }
+            };
+        }
+    </script>
+</body>
+</html>
